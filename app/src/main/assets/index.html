@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#080a0f">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<title>LIN</title>
+<style>
+  :root { --accent:#5ce1e6; --glow:rgba(92,225,230,0.25); --btn:#168a74; --user-bg:#173b42; --lin-bg:#111622; --bg1:#080a0f; --bg2:#0f2933; --bg-mode:linear-gradient(155deg,#080a0f 0%,#0f2933 100%); --bg-opacity:1; --bg-bright:1; --b-radius:20px; --font-sz:15px; }
+  * { box-sizing:border-box; margin:0; padding:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }
+  body { background:#05070a; color:#eef2f7; display:flex; flex-direction:column; height:100dvh; overflow:hidden; position:relative; }
+  #bgLayer { position:fixed; inset:0; z-index:-1; background:var(--bg-mode); opacity:var(--bg-opacity); filter:brightness(var(--bg-bright)); transition:all 0.3s ease; pointer-events:none; }
+  header { background:rgba(12,16,24,0.94); backdrop-filter:blur(8px); padding:12px 14px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.08); z-index:20; }
+  .brand-wrap { display:flex; align-items:center; gap:10px; }
+  .menu-btn { background:#141a26; color:var(--accent); border:1px solid rgba(255,255,255,0.12); width:36px; height:36px; border-radius:12px; font-size:18px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .orb { width:10px; height:10px; border-radius:50%; background:var(--accent); box-shadow:0 0 10px var(--accent); }
+  .brand { font-size:19px; font-weight:800; letter-spacing:2px; color:var(--accent); }
+  .sub { font-size:11px; color:#9fb2cc; }
+  .icon-btn { background:rgba(20,26,38,0.9); color:#dce7f5; border:1px solid rgba(255,255,255,0.12); padding:7px 12px; border-radius:20px; font-size:12px; font-weight:700; }
+  .icon-btn.on { background:var(--btn); border-color:transparent; color:#fff; }
+  .icon-btn.off { background:#5e2228; border-color:transparent; color:#fff; }
+  #sideOverlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:80; }
+  #sideDash { position:fixed; top:0; left:-280px; width:270px; height:100dvh; background:#0c1019; border-right:1px solid rgba(255,255,255,0.09); z-index:85; transition:left 0.24s ease; display:flex; flex-direction:column; padding:16px 12px; gap:6px; }
+  #sideDash.open { left:0; }
+  .nav-item { display:flex; align-items:center; gap:10px; padding:12px 14px; border-radius:14px; color:#cfdbe8; font-size:14px; font-weight:600; background:transparent; border:none; text-align:left; width:100%; }
+  .nav-item.active { background:var(--btn); color:#fff; }
+  .nav-sep { height:1px; background:rgba(255,255,255,0.08); margin:8px 0; }
+  .view-screen { display:none; flex:1; flex-direction:column; overflow:hidden; background:#0a0d14; }
+  #viewChat { background:transparent; }
+  .view-screen.active { display:flex; }
+  .view-scroll { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:12px; }
+  .sec-card { background:#111622; border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:16px; position:relative; }
+  .sec-card h3 { color:var(--accent); font-size:15px; margin-bottom:10px; }
+  .stor-big { font-size:36px; font-weight:800; color:#fff; letter-spacing:-1px; }
+  .stor-big span { font-size:18px; color:#9fb2cc; font-weight:600; }
+  .stor-bar { width:100%; height:18px; background:#1e2433; border-radius:10px; overflow:hidden; display:flex; margin:12px 0 16px; }
+  .stor-seg { height:100%; transition:width 0.35s ease; }
+  .stor-cat { display:flex; justify-content:space-between; align-items:center; padding:11px 4px; border-bottom:1px solid rgba(255,255,255,0.06); font-size:14px; }
+  .stor-dot { width:10px; height:10px; border-radius:50%; display:inline-block; margin-right:10px; }
+  .sort-pop { display:none; position:absolute; top:48px; right:16px; width:215px; background:#1e222b; border:1px solid rgba(255,255,255,0.12); border-radius:18px; padding:8px 0; box-shadow:0 10px 30px rgba(0,0,0,0.75); z-index:60; }
+  .sort-pop.open { display:block; }
+  .sort-opt { display:flex; align-items:center; justify-content:space-between; padding:11px 16px; font-size:14px; color:#e2ecf7; cursor:pointer; }
+  .sort-opt.sel { color:#60a5fa; font-weight:700; }
+  .sort-div { height:1px; background:rgba(255,255,255,0.08); margin:5px 0; }
+  .files-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+  .files-list { display:flex; flex-direction:column; gap:7px; }
+  #chat { flex:1; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:11px; }
+  .msg { max-width:86%; padding:11px 14px; border-radius:var(--b-radius); font-size:var(--font-sz); line-height:1.48; word-wrap:break-word; box-shadow:0 2px 10px rgba(0,0,0,0.25); }
+  .lin { background:var(--lin-bg); border:1px solid rgba(255,255,255,0.09); align-self:flex-start; border-bottom-left-radius:4px; }
+  .lin b { color:var(--accent); }
+  .tu { background:var(--user-bg); align-self:flex-end; border-bottom-right-radius:4px; color:#fff; border:1px solid var(--glow); }
+  .sys { background:rgba(31,22,27,0.92); border:1px solid #3d242e; align-self:center; font-size:12px; color:#f5a3a9; text-align:center; border-radius:14px; max-width:92%; }
+  .msg img { max-width:100%; border-radius:14px; margin-top:8px; cursor:pointer; }
+  .code-box { background:#0a0d14; border:1px solid #263248; border-radius:12px; margin:8px 0; overflow:hidden; }
+  .code-hdr { background:#141b29; padding:6px 10px; display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--accent); font-weight:700; }
+  .code-hdr button { background:var(--btn); color:#fff; border:none; padding:3px 9px; border-radius:8px; font-size:11px; font-weight:700; }
+  .code-box pre { padding:10px; overflow-x:auto; font-family:monospace; font-size:12px; color:#d8e6f8; white-space:pre; }
+  .file-card { background:#151d2e; border:1px solid var(--accent); border-radius:14px; padding:10px 12px; margin-top:8px; display:flex; flex-direction:column; gap:6px; }
+  .file-btn { background:var(--btn); color:#fff; border:none; padding:8px 12px; border-radius:10px; font-weight:700; font-size:12px; text-align:center; text-decoration:none; display:inline-block; }
+  #drawer { display:none; background:rgba(15,20,31,0.96); border-top:1px solid #1e273b; padding:12px; grid-template-columns:repeat(3,1fr); gap:8px; }
+  #drawer.open { display:grid; }
+  .d-item { background:#161d2c; border:1px solid #253147; color:#e2ecf7; padding:10px 6px; border-radius:14px; font-size:11.5px; font-weight:600; text-align:center; }
+  .dock { background:rgba(11,14,22,0.94); padding:9px 12px 13px; }
+  .capsule { background:#131824; border:1px solid #263147; border-radius:26px; padding:5px 6px; display:flex; align-items:center; gap:6px; }
+  .capsule:focus-within { border-color:var(--accent); box-shadow:0 0 12px var(--glow); }
+  .plus-btn { background:#1c2436; color:var(--accent); border:none; width:38px; height:38px; border-radius:50%; font-size:20px; font-weight:700; flex-shrink:0; }
+  input[type="text"], input[type="password"], select { flex:1; background:transparent; color:#fff; border:none; padding:8px 6px; font-size:15px; outline:none; min-width:0; }
+  .mic-btn { background:transparent; color:var(--accent); border:none; width:36px; height:38px; font-size:18px; flex-shrink:0; }
+  .send-btn { background:var(--btn); color:#fff; border:none; width:38px; height:38px; border-radius:50%; font-size:16px; font-weight:800; flex-shrink:0; }
+  label { font-size:12.5px; color:#cfdbe8; display:block; margin-bottom:5px; }
+  .m-inp { width:100%; background:#1b2333 !important; border:1px solid #2e3b54 !important; border-radius:11px !important; padding:9px 11px !important; margin-bottom:10px; color:#fff; font-size:13px !important; }
+  .tabs { display:flex; gap:4px; margin-bottom:12px; background:#0d121c; padding:4px; border-radius:14px; }
+  .tab-btn { flex:1; padding:8px 4px; border:none; border-radius:10px; background:transparent; color:#8fa3bf; font-size:12px; font-weight:700; }
+  .tab-btn.active { background:var(--btn); color:#fff; }
+  .tab-pane { display:none; }
+  .tab-pane.active { display:block; }
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+  .grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .palettes { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:10px; }
+  .pal-btn { padding:10px 4px; border-radius:10px; border:1px solid rgba(255,255,255,0.2); color:#fff; font-size:11px; font-weight:700; text-shadow: 0 1px 2px #000; }
+  input[type="color"] { width:100%; height:36px; border:none; border-radius:8px; background:#1b2333; padding:2px; margin-bottom:8px; }
+  input[type="range"] { width:100%; margin:2px 0 10px; accent-color:var(--accent); }
+  .sw-row { display:flex; justify-content:space-between; align-items:center; background:#192132; padding:9px 11px; border-radius:10px; margin-bottom:8px; font-size:12.5px; }
+  .mem-item { background:#1a2234; border:1px solid #293652; border-radius:12px; padding:10px; display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12.5px; }
+  .mem-del { background:#8f2d32; color:#fff; border:none; padding:5px 9px; border-radius:8px; font-weight:700; }
+  .thumb-img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:12px; border:1px solid #2a3752; cursor:pointer; }
+  .modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); align-items:center; justify-content:center; padding:16px; z-index:99; }
+  .mbox { background:#131926; border:1px solid #28354d; border-radius:22px; padding:18px; width:100%; max-width:360px; }
+  .mbtns { display:flex; gap:8px; margin-top:12px; }
+  .mbtns button { flex:1; padding:11px; border:none; border-radius:14px; font-weight:700; font-size:13px; color:#fff; }
+  .ok { background:var(--btn); }
+  .no { background:#8f2d32; }
+</style>
+</head>
+<body>
+  <div id="bgLayer"></div>
+  <div id="sideOverlay" onclick="toggleDash()"></div>
+  <aside id="sideDash">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 6px 10px;">
+      <div style="display:flex;align-items:center;gap:8px;"><div class="orb"></div><span class="brand" style="font-size:18px;">LIN</span></div>
+      <button class="menu-btn" onclick="toggleDash()">✕</button>
+    </div>
+    <button class="nav-item active" id="navChat" onclick="cambiarVista('viewChat', this)">💬 Conversación</button>
+    <button class="nav-item" id="navNotas" onclick="cambiarVista('viewNotas', this)">💡 Notas e Investigaciones</button>
+    <button class="nav-item" id="navGaleria" onclick="cambiarVista('viewGaleria', this)">🖼️ Imágenes Recientes</button>
+    <button class="nav-item" id="navBusq" onclick="cambiarVista('viewBusq', this)">🔍 Búsquedas Recientes</button>
+    <button class="nav-item" id="navMemoria" onclick="cambiarVista('viewMemoria', this)">📊 Almacenamiento</button>
+    <div class="nav-sep"></div>
+    <button class="nav-item" id="navAjustes" onclick="cambiarVista('viewAjustes', this)">⚙️ Ajustes y Estudio</button>
+    <button class="nav-item" onclick="toggleDash(); abrirRespaldo();">💾 Respaldo .json</button>
+  </aside>
+
+  <header>
+    <div class="brand-wrap">
+      <button class="menu-btn" onclick="toggleDash()">☰</button>
+      <div class="orb"></div>
+      <div>
+        <div class="brand">LIN</div>
+        <div class="sub" id="estado">Contigo • Eco Activo</div>
+      </div>
+    </div>
+    <button class="icon-btn on" id="btnVoz" onclick="toggleVoz()">Voz: ON</button>
+  </header>
+
+  <main class="view-screen active" id="viewChat">
+    <div id="chat"></div>
+    <div id="drawer">
+      <div class="d-item" onclick="document.getElementById('inpImg').click(); toggleDrawer();">Ejercicio / Foto</div>
+      <div class="d-item" onclick="document.getElementById('inpAudio').click(); toggleDrawer();">Audio / Música</div>
+      <div class="d-item" onclick="document.getElementById('inpPdf').click(); toggleDrawer();">Leer PDF</div>
+      <div class="d-item" onclick="grabarNotaVoz()">Grabar Audio</div>
+      <div class="d-item" onclick="investigarAutonomo(true)">Aprender Web</div>
+      <div class="d-item" onclick="toggleDrawer(); document.getElementById('txt').value='Crea un archivo '; document.getElementById('txt').focus();">Crear Archivo</div>
+    </div>
+    <div class="dock">
+      <div class="capsule">
+        <button class="plus-btn" id="btnPlus" onclick="toggleDrawer()">+</button>
+        <input type="text" id="txt" placeholder="Pregúntale a Lin..." autocomplete="on" autocorrect="on" onkeydown="if(event.key==='Enter') enviar()">
+        <button class="mic-btn" id="btnMic" onclick="dictar()">🎤</button>
+        <button class="send-btn" onclick="enviar()">➤</button>
+      </div>
+    </div>
+  </main>
+  <section class="view-screen" id="viewNotas">
+    <div class="view-scroll">
+      <div class="sec-card">
+        <h3>Notas y Sugerencias de Lin</h3>
+        <button class="icon-btn on" style="width:100%;padding:10px;margin-bottom:10px;" onclick="investigarAutonomo(true)">Investigar un tema útil ahora</button>
+        <div id="listaNotasDash"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view-screen" id="viewGaleria">
+    <div class="view-scroll">
+      <div class="sec-card">
+        <h3>Imágenes Recientes</h3>
+        <div class="grid-3" id="gridGaleriaDash"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view-screen" id="viewBusq">
+    <div class="view-scroll">
+      <div class="sec-card">
+        <h3>Búsquedas y Consultas Recientes</h3>
+        <div id="listaBusqDash"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view-screen" id="viewMemoria">
+    <div class="view-scroll">
+      <div class="sec-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:14px;font-weight:700;color:#9fb2cc;">Almacenamiento de Lin</span>
+          <button class="menu-btn" onclick="toggleSortMenu()">⋮</button>
+        </div>
+        <div class="sort-pop" id="sortPop">
+          <div class="sort-opt" id="optLista" onclick="setVistaArchivos('list')"><span>☰ Lista</span><span id="chkLista">✓</span></div>
+          <div class="sort-opt" id="optGrid" onclick="setVistaArchivos('grid')"><span>⊞ Cuadrícula</span><span id="chkGrid"></span></div>
+          <div class="sort-div"></div>
+          <div class="sort-opt" id="optNombre" onclick="ordenarArchivos('nombre')"><span><b id="arrNombre"></b> Nombre</span><span id="chkNombre"></span></div>
+          <div class="sort-opt sel" id="optTamano" onclick="ordenarArchivos('tamano')"><span><b id="arrTamano">↓</b> Tamaño</span><span id="chkTamano">✓</span></div>
+          <div class="sort-opt" id="optTipo" onclick="ordenarArchivos('tipo')"><span><b id="arrTipo"></b> Tipo</span><span id="chkTipo"></span></div>
+          <div class="sort-opt" id="optFecha" onclick="ordenarArchivos('fecha')"><span><b id="arrFecha"></b> Fecha</span><span id="chkFecha"></span></div>
+        </div>
+        <div class="stor-big" id="storPct">0.00<span>%</span></div>
+        <p id="storSub" style="font-size:12.5px;color:#9fb2cc;">En uso 0 KB / 50.00 MB</p>
+        <div class="stor-bar">
+          <div class="stor-seg" id="segImg" style="background:#facc15;width:0%"></div>
+          <div class="stor-seg" id="segRec" style="background:#38bdf8;width:0%"></div>
+          <div class="stor-seg" id="segReg" style="background:#a855f7;width:0%"></div>
+          <div class="stor-seg" id="segNot" style="background:#10b981;width:0%"></div>
+        </div>
+        <div class="stor-cat"><div><span class="stor-dot" style="background:#facc15;"></span>Imágenes y Arte</div><b id="szImg">0 KB</b></div>
+        <div class="stor-cat"><div><span class="stor-dot" style="background:#38bdf8;"></span>Recuerdos y Aprendizajes</div><b id="szRec">0 KB</b></div>
+        <div class="stor-cat"><div><span class="stor-dot" style="background:#a855f7;"></span>Reglas, Estilo y Perfil</div><b id="szReg">0 KB</b></div>
+        <div class="stor-cat" style="border:none;"><div><span class="stor-dot" style="background:#10b981;"></span>Notas y Búsquedas</div><b id="szNot">0 KB</b></div>
+        <div class="grid-2" style="margin-top:12px;">
+          <button class="icon-btn" onclick="limpiarChat()">Vaciar Chat</button>
+          <button class="icon-btn off" onclick="liberarAntiguos()">Liberar Caché</button>
+        </div>
+      </div>
+      <div class="sec-card">
+        <h3>Rendimiento RAM y Capacidad</h3>
+        <label>Límite de RAM en Sesión: <span id="vRamLimit">60 MB (20 msgs)</span></label>
+        <input type="range" id="rRamLimit" min="8" max="50" step="2" value="20" oninput="actualizarConfigMemoria()">
+        <p id="ramUsoTxt" style="font-size:12px;color:#9fb2cc;margin-bottom:10px;">RAM en uso ahora: ~12 MB</p>
+        <label>Ampliar Almacenamiento Máximo (IndexedDB):</label>
+        <select id="selMaxStor" class="m-inp" onchange="actualizarConfigMemoria()">
+          <option value="5242880">5 MB (Estándar)</option>
+          <option value="52428800" selected>50 MB (Ampliado)</option>
+          <option value="524288000">500 MB (Alto)</option>
+          <option value="1073741824">1 GB (Ultra)</option>
+          <option value="2147483648">2 GB (Pro)</option>
+          <option value="5368709120">5 GB (Máximo)</option>
+        </select>
+        <p id="idbEstado" style="font-size:11.5px;color:var(--accent);">Motor IndexedDB: Activo</p>
+      </div>
+
+      <div class="sec-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;">Elementos Guardados</h3>
+          <span id="sortBadge" style="font-size:11.5px;color:var(--accent);font-weight:700;">Tamaño ↓</span>
+        </div>
+        <div id="archivosContainer" class="files-list"></div>
+      </div>
+    </div>
+  </section>
+  <section class="view-screen" id="viewAjustes">
+    <div class="view-scroll">
+      <div class="sec-card">
+        <div class="tabs">
+          <button class="tab-btn active" onclick="verTab(0)">Motores</button>
+          <button class="tab-btn" onclick="verTab(1)">Diseño</button>
+          <button class="tab-btn" onclick="verTab(2)">Voz</button>
+        </div>
+
+        <div class="tab-pane active" id="tab0">
+          <label>Clave API Gemini (Texto, Visión, Audio, PDF, Imagen):</label>
+          <input type="password" id="apiKeyInp" class="m-inp" placeholder="Pega tu clave AQ... o AIza...">
+          <label>Clave Auxiliar (Opcional):</label>
+          <input type="password" id="hfKeyInp" class="m-inp" placeholder="Opcional">
+          <label>Motor Personalizado / Local (Opcional URL):</label>
+          <input type="text" id="customUrlInp" class="m-inp" placeholder="Ej: http://localhost:11434/v1/chat/completions">
+          <div class="sw-row"><span>Auto-Aprendizaje Web (Ahorro Eco)</span><input type="checkbox" id="chkAutoLearn"></div>
+          <div class="sw-row"><span>Modo Visión y Ejercicios</span><input type="checkbox" id="chkVision" checked></div>
+          <div class="sw-row"><span>Modo Código Pro y PDF/Archivos</span><input type="checkbox" id="chkCode" checked></div>
+          <p id="hwInfo" style="color:var(--accent);font-size:12px;margin-top:6px;">Hardware: Detectando...</p>
+        </div>
+
+        <div class="tab-pane" id="tab1">
+          <label>Paletas de Color:</label>
+          <div class="palettes">
+            <button class="pal-btn" style="background:linear-gradient(135deg,#080a0f,#0f2933)" onclick="setPaleta('#080a0f','#0f2933','#5ce1e6','#168a74','#173b42','#111622')">Cian Noche</button>
+            <button class="pal-btn" style="background:linear-gradient(135deg,#13091f,#3b154a)" onclick="setPaleta('#13091f','#3b154a','#d580ff','#7b2cbf','#3c165c','#1a0f29')">Violeta</button>
+            <button class="pal-btn" style="background:linear-gradient(135deg,#1f0a14,#4a1228)" onclick="setPaleta('#1f0a14','#4a1228','#ff7aa8','#b8255f','#52142d','#240d17')">Carmesí</button>
+            <button class="pal-btn" style="background:linear-gradient(135deg,#0b132b,#1c2541)" onclick="setPaleta('#0b132b','#1c2541','#6fffe9','#1c7c7d','#1f3a52','#11192e')">Azul Marino</button>
+            <button class="pal-btn" style="background:linear-gradient(135deg,#1a1409,#2e220d)" onclick="setPaleta('#1a1409','#2e220d','#f5c252','#a3741c','#45310c','#1f180b')">Dorado</button>
+            <button class="pal-btn" style="background:linear-gradient(135deg,#071a12,#0e3325)" onclick="setPaleta('#071a12','#0e3325','#4ade80','#15803d','#144229','#0b2117')">Esmeralda</button>
+          </div>
+          <div class="grid-2">
+            <div><label>Fondo 1:</label><input type="color" id="cBg1" onchange="previewDiseno()"></div>
+            <div><label>Fondo 2:</label><input type="color" id="cBg2" onchange="previewDiseno()"></div>
+          </div>
+          <div class="grid-2">
+            <div><label>Burbuja Tú:</label><input type="color" id="cUser" onchange="previewDiseno()"></div>
+            <div><label>Burbuja Lin:</label><input type="color" id="cLin" onchange="previewDiseno()"></div>
+          </div>
+          <label>Estilo de Fondo:</label>
+          <select id="bgStyleSel" class="m-inp" onchange="previewDiseno()">
+            <option value="grad">Difuminado Dual</option>
+            <option value="solid">Color Sólido</option>
+          </select>
+          <label>Opacidad Fondo: <span id="vOp">100%</span></label>
+          <input type="range" id="rOp" min="0.2" max="1" step="0.05" value="1" oninput="previewDiseno()">
+          <label>Brillo Fondo: <span id="vBr">100%</span></label>
+          <input type="range" id="rBr" min="0.4" max="1.5" step="0.05" value="1" oninput="previewDiseno()">
+          <div class="grid-2">
+            <div>
+              <label>Bordes Burbuja:</label>
+              <select id="radSel" class="m-inp" onchange="previewDiseno()">
+                <option value="20px">Redondeado</option>
+                <option value="12px">Clásico</option>
+                <option value="4px">Cuadrado Tech</option>
+              </select>
+            </div>
+            <div>
+              <label>Tamaño Texto:</label>
+              <select id="fntSel" class="m-inp" onchange="previewDiseno()">
+                <option value="13.5px">Chico</option>
+                <option value="15px" selected>Normal</option>
+                <option value="17px">Grande</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="tab-pane" id="tab2">
+          <label>Timbre Base de Voz:</label>
+          <select id="voiceSelect" class="m-inp" onchange="aplicarPresetVoz()">
+            <option value="es-MX|1.08|1.00|natural">Natural • Cálida y Clara</option>
+            <option value="es-US|1.34|1.10|cristalina">Cristalina • Aguda y Melódica</option>
+            <option value="es-MX|1.24|1.14|energetica">Energética • Brillante y Ágil</option>
+            <option value="es-US|1.18|0.98|dulce">Dulce • Suave y Serena</option>
+            <option value="es-ES|1.04|0.96|elegante">Elegante • Pausada</option>
+            <option value="es-MX|0.85|0.94|profunda">Profunda • Grave y Firme</option>
+          </select>
+          <label>Tono Manual: <span id="vPitch">1.08</span></label>
+          <input type="range" id="pitchRange" min="0.65" max="1.55" step="0.02" value="1.08" oninput="document.getElementById('vPitch').textContent=this.value">
+          <label>Velocidad Manual: <span id="vRate">1.00</span></label>
+          <input type="range" id="rateRange" min="0.7" max="1.45" step="0.02" value="1.0" oninput="document.getElementById('vRate').textContent=this.value">
+          <div class="sw-row"><span>Brillo Acústico (WebAudio)</span><input type="checkbox" id="chkIdolFx"></div>
+          <label style="margin-top:6px;">Calibrar desde Muestra de Audio:</label>
+          <button type="button" class="icon-btn on" style="width:100%;padding:10px;" onclick="document.getElementById('inpVozRef').click()">Subir Audio de Referencia (.mp3 / .wav)</button>
+          <input type="file" id="inpVozRef" accept="audio/*" style="display:none" onchange="calibrarVozDesdeAudio(event)">
+          <p id="vozRefEstado" style="font-size:11.5px;color:var(--accent);margin-top:6px;">Sube un clip de 5–15s y Lin ajustará su tono y ritmo.</p>
+        </div>
+
+        <div class="mbtns">
+          <button class="ok" onclick="guardarAjustes()">Guardar y Volver al Chat</button>
+          <button class="no" onclick="cambiarVista('viewChat', document.getElementById('navChat'))">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <input type="file" id="inpImg" accept="image/*" style="display:none" onchange="procesarImagenSubida(event)">
+  <input type="file" id="inpAudio" accept="audio/*" style="display:none" onchange="procesarAudioSubido(event)">
+  <input type="file" id="inpPdf" accept=".pdf,application/pdf" style="display:none" onchange="procesarPdfSubido(event)">
+  <input type="file" id="fileImport" accept=".json" style="display:none" onchange="importarMemoria(event)">
+
+  <div class="modal" id="mPermiso">
+    <div class="mbox">
+      <h3 style="color:var(--accent);margin-bottom:10px;text-align:center;">Autorización de Lin</h3>
+      <p id="pTexto" style="font-size:13px;color:#cfdbe8;line-height:1.4;white-space:pre-line;"></p>
+      <div class="mbtns">
+        <button class="ok" onclick="resolverPermiso(true)">Autorizar</button>
+        <button class="no" onclick="resolverPermiso(false)">Denegar</button>
+      </div>
+    </div>
+  </div>
+<script>
+  let vozOn = true, pendiente = null, historial = [], appActiva = true;
+  let linFreeHasta = 0, esperandoMinutos = false, timerFree = null, historialPrevio = [], chatPrevio = '', notasFree = [];
+  let mediaRec = null, audioChunks = [], audioVozActual = null;
+  let sortCriterio = 'tamano', sortDir = -1, vistaArchivos = 'list';
+
+  let mem = JSON.parse(localStorage.getItem('lin_pwa_mem') || 'null') || {
+    reglas: [], artRules: [], perfil: '', cuidar: [], saber: [],
+    notasLin: [], recentImgs: [], recentBusq: [],
+    ramMaxMsgs: 20, maxStorBytes: 52428800,
+    apiKey: '', hfKey: '', customUrl: '',
+    autoLearn: false, visionOn: true, codeOn: true,
+    voicePreset: 'es-MX|1.08|1.00|natural', pitch: 1.08, rate: 1.0, idolFx: false, voiceStyleDesc: '',
+    tema: {
+      accent: '#5ce1e6', glow: 'rgba(92,225,230,0.25)', btn: '#168a74',
+      userBg: '#173b42', linBg: '#111622', bg1: '#080a0f', bg2: '#0f2933',
+      bgStyle: 'grad', opacity: 1, bright: 1, radius: '20px', font: '15px'
+    }
+  };
+  if (!mem.artRules) mem.artRules = [];
+  if (!mem.notasLin) mem.notasLin = [];
+  if (!mem.recentImgs) mem.recentImgs = [];
+  if (!mem.recentBusq) mem.recentBusq = [];
+  if (!mem.ramMaxMsgs) mem.ramMaxMsgs = 20;
+  if (!mem.maxStorBytes) mem.maxStorBytes = 52428800;
+
+  function saveMem() {
+    localStorage.setItem('lin_pwa_mem', JSON.stringify(mem));
+    try {
+      const req = indexedDB.open('LinStorageDB', 1);
+      req.onupgradeneeded = e => e.target.result.createObjectStore('datos');
+      req.onsuccess = e => e.target.result.transaction('datos', 'readwrite').objectStore('datos').put(JSON.stringify(mem), 'backup_full');
+    } catch (e) {}
+  }
+
+  function aplicarTema(t) {
+    const r = document.documentElement.style;
+    r.setProperty('--accent', t.accent || '#5ce1e6');
+    r.setProperty('--glow', t.glow || 'rgba(92,225,230,0.25)');
+    r.setProperty('--btn', t.btn || '#168a74');
+    r.setProperty('--user-bg', t.userBg || '#173b42');
+    r.setProperty('--lin-bg', t.linBg || '#111622');
+    r.setProperty('--bg1', t.bg1 || '#080a0f');
+    r.setProperty('--bg2', t.bg2 || '#0f2933');
+    r.setProperty('--bg-opacity', t.opacity ?? 1);
+    r.setProperty('--bg-bright', t.bright ?? 1);
+    r.setProperty('--b-radius', t.radius || '20px');
+    r.setProperty('--font-sz', t.font || '15px');
+    r.setProperty('--bg-mode', t.bgStyle === 'solid' ? t.bg1 : `linear-gradient(155deg, ${t.bg1} 0%, ${t.bg2} 100%)`);
+  }
+  aplicarTema(mem.tema);
+
+  document.addEventListener('visibilitychange', () => {
+    appActiva = !document.hidden;
+    if (!appActiva) {
+      speechSynthesis.cancel();
+      if (audioVozActual) audioVozActual.pause();
+    }
+  });
+
+  function toggleDash() {
+    const d = document.getElementById('sideDash'), ov = document.getElementById('sideOverlay');
+    const open = d.classList.toggle('open');
+    const enChat = document.getElementById('viewChat').classList.contains('active');
+    ov.style.background = enChat ? 'rgba(0,0,0,0.65)' : 'transparent';
+    ov.style.display = open ? 'block' : 'none';
+  }
+
+  function cambiarVista(viewId, navEl) {
+    document.querySelectorAll('.view-screen').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+    if (navEl) navEl.classList.add('active');
+    const d = document.getElementById('sideDash'), ov = document.getElementById('sideOverlay');
+    const mantener = (viewId === 'viewAjustes' || viewId === 'viewMemoria');
+    if (!mantener && d.classList.contains('open')) {
+      d.classList.remove('open');
+      ov.style.display = 'none';
+    } else if (mantener && d.classList.contains('open')) {
+      ov.style.background = 'transparent';
+      ov.style.display = 'block';
+    }
+    if (viewId === 'viewNotas') renderNotasDash();
+    if (viewId === 'viewGaleria') renderGaleriaDash();
+    if (viewId === 'viewBusq') renderBusqDash();
+    if (viewId === 'viewMemoria') renderAlmacenamiento();
+    if (viewId === 'viewAjustes') abrirAjustes();
+  }
+
+  function fmtBytes(b) {
+    if (b < 1024) return b + ' B';
+    if (b < 1048576) return (b / 1024).toFixed(2) + ' KB';
+    if (b < 1073741824) return (b / 1048576).toFixed(2) + ' MB';
+    return (b / 1073741824).toFixed(2) + ' GB';
+  }
+
+  function actualizarConfigMemoria() {
+    const msgs = parseInt(document.getElementById('rRamLimit').value, 10) || 20;
+    const cap = parseInt(document.getElementById('selMaxStor').value, 10) || 52428800;
+    mem.ramMaxMsgs = msgs;
+    mem.maxStorBytes = cap;
+    if (historial.length > msgs) historial = historial.slice(-msgs);
+    saveMem();
+    renderAlmacenamiento();
+  }
+
+  function toggleSortMenu() { document.getElementById('sortPop').classList.toggle('open'); }
+
+  function setVistaArchivos(modo) {
+    vistaArchivos = modo;
+    document.getElementById('chkLista').textContent = modo === 'list' ? '✓' : '';
+    document.getElementById('chkGrid').textContent = modo === 'grid' ? '✓' : '';
+    document.getElementById('archivosContainer').className = modo === 'grid' ? 'files-grid' : 'files-list';
+    document.getElementById('sortPop').classList.remove('open');
+  }
+
+  function ordenarArchivos(crit) {
+    if (sortCriterio === crit) sortDir *= -1;
+    else { sortCriterio = crit; sortDir = (crit === 'nombre' || crit === 'tipo') ? 1 : -1; }
+    ['Nombre', 'Tamano', 'Tipo', 'Fecha'].forEach(k => {
+      document.getElementById('opt' + k).classList.remove('sel');
+      document.getElementById('arr' + k).textContent = '';
+      document.getElementById('chk' + k).textContent = '';
+    });
+    const mapId = { nombre: 'Nombre', tamano: 'Tamano', tipo: 'Tipo', fecha: 'Fecha' }[crit];
+    const flecha = sortDir === -1 ? '↓' : '↑';
+    document.getElementById('opt' + mapId).classList.add('sel');
+    document.getElementById('arr' + mapId).textContent = flecha + ' ';
+    document.getElementById('chk' + mapId).textContent = '✓';
+    document.getElementById('sortBadge').textContent = `${mapId} ${flecha}`;
+    document.getElementById('sortPop').classList.remove('open');
+    renderAlmacenamiento();
+  }
+
+  function renderAlmacenamiento() {
+    const bImg = new Blob([JSON.stringify(mem.recentImgs)]).size;
+    const bRec = new Blob([JSON.stringify(mem.saber)]).size;
+    const bReg = new Blob([JSON.stringify({ r: mem.reglas, a: mem.artRules, p: mem.perfil, c: mem.cuidar })]).size;
+    const bNot = new Blob([JSON.stringify({ n: mem.notasLin, b: mem.recentBusq, h: historial })]).size;
+    const total = Math.max(1, bImg + bRec + bReg + bNot);
+    const maxCap = mem.maxStorBytes || 52428800;
+
+    document.getElementById('storPct').innerHTML = `${Math.min(100, (total / maxCap) * 100).toFixed(2)}<span>%</span>`;
+    document.getElementById('storSub').textContent = `En uso ${fmtBytes(total)} / ${fmtBytes(maxCap)}`;
+    document.getElementById('segImg').style.width = ((bImg / total) * 100) + '%';
+    document.getElementById('segRec').style.width = ((bRec / total) * 100) + '%';
+    document.getElementById('segReg').style.width = ((bReg / total) * 100) + '%';
+    document.getElementById('segNot').style.width = ((bNot / total) * 100) + '%';
+
+    document.getElementById('szImg').textContent = fmtBytes(bImg);
+    document.getElementById('szRec').textContent = fmtBytes(bRec);
+    document.getElementById('szReg').textContent = fmtBytes(bReg);
+    document.getElementById('szNot').textContent = fmtBytes(bNot);
+
+    const rLim = document.getElementById('rRamLimit');
+    if (rLim) {
+      rLim.value = mem.ramMaxMsgs || 20;
+      document.getElementById('selMaxStor').value = maxCap;
+      document.getElementById('vRamLimit').textContent = `${(mem.ramMaxMsgs || 20) * 3} MB (${mem.ramMaxMsgs || 20} msgs)`;
+      document.getElementById('ramUsoTxt').textContent = `RAM en uso ahora: ~${Math.max(8, Math.round((historial.length * 1.4) + (mem.recentImgs.length * 4) + 10))} MB`;
+    }
+
+    let items = [];
+    mem.saber.forEach((t, i) => items.push({ nombre: t, tipo: 'Recuerdo', bytes: new Blob([t]).size, fecha: i, del: () => { mem.saber.splice(i, 1); saveMem(); renderAlmacenamiento(); } }));
+    mem.reglas.forEach((t, i) => items.push({ nombre: t, tipo: 'Regla', bytes: new Blob([t]).size, fecha: i, del: () => { mem.reglas.splice(i, 1); saveMem(); renderAlmacenamiento(); } }));
+    mem.artRules.forEach((t, i) => items.push({ nombre: t, tipo: 'Estilo Arte', bytes: new Blob([t]).size, fecha: i, del: () => { mem.artRules.splice(i, 1); saveMem(); renderAlmacenamiento(); } }));
+    mem.notasLin.forEach((t, i) => items.push({ nombre: t, tipo: 'Nota Web', bytes: new Blob([t]).size, fecha: i, del: () => { mem.notasLin.splice(i, 1); saveMem(); renderAlmacenamiento(); } }));
+    mem.recentImgs.forEach((u, i) => items.push({ nombre: 'Imagen #' + (i + 1), tipo: 'Imagen', bytes: new Blob([u]).size, fecha: i, del: () => { mem.recentImgs.splice(i, 1); saveMem(); renderAlmacenamiento(); } }));
+
+    items.sort((a, b) => sortCriterio === 'tamano' ? (a.bytes - b.bytes) * sortDir : (sortCriterio === 'nombre' ? a.nombre.localeCompare(b.nombre) * sortDir : (sortCriterio === 'tipo' ? a.tipo.localeCompare(b.tipo) * sortDir : (a.fecha - b.fecha) * sortDir)));
+
+    document.getElementById('archivosContainer').innerHTML = items.length ? items.map((it, idx) => `<div class="mem-item"><div style="min-width:0;flex:1;"><div style="font-weight:700;color:var(--accent);font-size:11px;">${it.tipo} • ${fmtBytes(it.bytes)}</div><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${it.nombre}</div></div><button class="mem-del" onclick="window._itemsAlmacen[${idx}].del()">✕</button></div>`).join('') : '<p style="font-size:12px;color:#8fa3bf;">Sin elementos pesados guardados.</p>';
+    window._itemsAlmacen = items;
+  }
+
+  function renderNotasDash() {
+    document.getElementById('listaNotasDash').innerHTML = mem.notasLin.length
+      ? mem.notasLin.slice().reverse().map((n, i) => `<div class="mem-item"><span>💡 ${n}</span><button class="mem-del" onclick="mem.notasLin.splice(${mem.notasLin.length - 1 - i},1);saveMem();renderNotasDash();">✕</button></div>`).join('')
+      : '<p style="font-size:12.5px;color:#8fa3bf;">Aún no hay notas nuevas.</p>';
+  }
+
+  function renderGaleriaDash() {
+    document.getElementById('gridGaleriaDash').innerHTML = mem.recentImgs.length
+      ? mem.recentImgs.slice().reverse().map(u => `<img class="thumb-img" src="${u}" onclick="verFull('${u}')">`).join('')
+      : '<p style="font-size:12.5px;color:#8fa3bf;grid-column:span 3;">Aún no hay imágenes generadas.</p>';
+  }
+
+  function renderBusqDash() {
+    document.getElementById('listaBusqDash').innerHTML = mem.recentBusq.length
+      ? mem.recentBusq.slice().reverse().map(q => `<div class="mem-item" style="cursor:pointer;" onclick="cambiarVista('viewChat',document.getElementById('navChat'));document.getElementById('txt').value='${q.replace(/'/g, '')}';enviar();"><span>🔍 ${q}</span><span style="color:var(--accent);font-weight:700;">Abrir</span></div>`).join('')
+      : '<p style="font-size:12.5px;color:#8fa3bf;">Aún no hay búsquedas guardadas.</p>';
+  }
+
+  async function revisarHardware() {
+    const el = document.getElementById('hwInfo'); if (!el) return;
+    let info = `RAM: ${navigator.deviceMemory || '4+'}GB • Núcleos: ${navigator.hardwareConcurrency || 8}`;
+    try {
+      if (navigator.getBattery) {
+        const bat = await navigator.getBattery(), pct = Math.round(bat.level * 100);
+        info += ` • Batería: ${pct}% ${bat.charging ? '(Cargando)' : ''}`;
+        if (pct <= 20 && !bat.charging) mem.autoLearn = false;
+      }
+    } catch (e) {}
+    el.textContent = 'Hardware: ' + info;
+  }
+
+  function verTab(idx) {
+    document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+    document.querySelectorAll('.tab-pane').forEach((p, i) => p.classList.toggle('active', i === idx));
+    if (idx === 0) revisarHardware();
+  }
+
+  function setPaleta(bg1, bg2, accent, btn, userBg, linBg) {
+    mem.tema = Object.assign(mem.tema, { bg1, bg2, accent, glow: accent + '40', btn, userBg, linBg });
+    document.getElementById('cBg1').value = bg1; document.getElementById('cBg2').value = bg2;
+    document.getElementById('cUser').value = userBg; document.getElementById('cLin').value = linBg;
+    aplicarTema(mem.tema);
+  }
+
+  function previewDiseno() {
+    mem.tema.bg1 = document.getElementById('cBg1').value; mem.tema.bg2 = document.getElementById('cBg2').value;
+    mem.tema.userBg = document.getElementById('cUser').value; mem.tema.linBg = document.getElementById('cLin').value;
+    mem.tema.bgStyle = document.getElementById('bgStyleSel').value; mem.tema.opacity = parseFloat(document.getElementById('rOp').value);
+    mem.tema.bright = parseFloat(document.getElementById('rBr').value); mem.tema.radius = document.getElementById('radSel').value;
+    mem.tema.font = document.getElementById('fntSel').value;
+    document.getElementById('vOp').textContent = Math.round(mem.tema.opacity * 100) + '%';
+    document.getElementById('vBr').textContent = Math.round(mem.tema.bright * 100) + '%';
+    aplicarTema(mem.tema);
+  }
+
+  function aplicarPresetVoz() {
+    const p = document.getElementById('voiceSelect').value.split('|');
+    if (p.length >= 3) {
+      document.getElementById('pitchRange').value = p[1]; document.getElementById('vPitch').textContent = p[1];
+      document.getElementById('rateRange').value = p[2]; document.getElementById('vRate').textContent = p[2];
+    }
+  }
+
+  function calibrarVozDesdeAudio(ev) {
+    const file = ev.target.files[0];
+    if (!file || !mem.apiKey) { alert('Guarda tu Clave API Gemini en Motores primero.'); return; }
+    const est = document.getElementById('vozRefEstado');
+    est.textContent = 'Analizando muestra...';
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const gDom = 'generativelanguage.googleapis' + '.com';
+        const r = await fetch(`https://${gDom}/v1beta/models/gemini-3.5-flash-lite:generateContent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': mem.apiKey.trim() },
+          body: JSON.stringify({
+            contents: [{ parts: [
+              { text: 'Responde SOLO JSON válido: {"pitch": 1.25, "rate": 1.08, "idolFx": true, "estilo": "descripción breve"}.' },
+              { inlineData: { mimeType: file.type || 'audio/mp3', data: reader.result.split(',')[1] } }
+            ] }]
+          })
+        });
+        const raw = (await r.json())?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const cfg = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+        mem.pitch = cfg.pitch || 1.15;
+        mem.rate = cfg.rate || 1.05;
+        mem.idolFx = Boolean(cfg.idolFx);
+        mem.voiceStyleDesc = cfg.estilo || '';
+        document.getElementById('pitchRange').value = mem.pitch;
+        document.getElementById('vPitch').textContent = mem.pitch;
+        document.getElementById('rateRange').value = mem.rate;
+        document.getElementById('vRate').textContent = mem.rate;
+        document.getElementById('chkIdolFx').checked = mem.idolFx;
+        saveMem();
+        est.textContent = 'Calibrada: ' + mem.voiceStyleDesc;
+        hablar('Listo, ajusté mi tono y ritmo para ti.');
+      } catch (e) { est.textContent = 'No se pudo calibrar con ese clip.'; }
+    };
+    reader.readAsDataURL(file);
+    ev.target.value = '';
+  }
+
+  async function hablar(texto) {
+    speechSynthesis.cancel();
+    if (audioVozActual) { audioVozActual.pause(); audioVozActual = null; }
+    if (!vozOn || !appActiva) return;
+    const limpio = texto.replace(/<[^>]*>/g, '').replace(/[*#]/g, '').trim();
+    if (!limpio) return;
+    const sel = (mem.voicePreset || 'es-MX|1.08|1.00|natural').split('|');
+    const vozN = (sel[0] === 'es-ES') ? 'es-ES-ElviraNeural' : ((sel[3] === 'profunda') ? 'es-MX-JorgeNeural' : 'es-MX-DaliaNeural');
+    try {
+      const ttsDom = 'tts.travisvn' + '.com';
+      const r = await fetch(`https://${ttsDom}/v1/audio/speech`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: 'tts-1', input: limpio.slice(0, 500), voice: vozN })
+      });
+      if (r.ok) {
+        audioVozActual = new Audio(URL.createObjectURL(await r.blob()));
+        audioVozActual.playbackRate = parseFloat(mem.rate || sel[2] || '1.00');
+        audioVozActual.play();
+        return;
+      }
+    } catch (e) {}
+    const u = new SpeechSynthesisUtterance(limpio.slice(0, 600));
+    u.lang = sel[0] || 'es-MX';
+    u.pitch = parseFloat(mem.pitch || sel[1] || '1.08');
+    u.rate = parseFloat(mem.rate || sel[2] || '1.00');
+    const match = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith('es'));
+    if (match) u.voice = match;
+    speechSynthesis.speak(u);
+  }
+
+  function toggleVoz() {
+    vozOn = !vozOn;
+    const b = document.getElementById('btnVoz');
+    b.textContent = vozOn ? 'Voz: ON' : 'Voz: OFF';
+    b.className = vozOn ? 'icon-btn on' : 'icon-btn off';
+    if (vozOn) hablar('Voz activada.');
+    else { speechSynthesis.cancel(); if (audioVozActual) audioVozActual.pause(); }
+  }
+
+  function formatearMensaje(html) {
+    return html.split('```').map((p, i) => {
+      if (i % 2 === 1) {
+        const l = p.split('\n');
+        const idC = 'c_' + Math.random().toString(36).slice(2, 8);
+        return `<div class="code-box"><div class="code-hdr"><span>${(l[0] || 'CÓDIGO').trim().toUpperCase()}</span><button onclick="navigator.clipboard.writeText(document.getElementById('${idC}').textContent);addMsg('Sys','Copiado.','sys')">Copiar</button></div><pre id="${idC}">${l.slice(1).join('\n').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre></div>`;
+      }
+      return p.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+    }).join('');
+  }
+
+  function addMsg(quien, html, clase) {
+    const chat = document.getElementById('chat'), div = document.createElement('div');
+    div.className = 'msg ' + clase;
+    div.innerHTML = clase === 'lin' ? `<b>Lin:</b> ${formatearMensaje(html)}` : html;
+    chat.appendChild(div);
+    requestAnimationFrame(() => { chat.scrollTop = chat.scrollHeight; });
+    if (clase === 'lin') setTimeout(() => hablar(html), 120);
+  }
+
+  function toggleDrawer() {
+    const d = document.getElementById('drawer');
+    document.getElementById('btnPlus').textContent = d.classList.toggle('open') ? '×' : '+';
+  }
+
+  function liberarAntiguos() {
+    if (mem.saber.length > 5) mem.saber = mem.saber.slice(-5);
+    if (mem.recentImgs.length > 4) mem.recentImgs = mem.recentImgs.slice(-4);
+    historial = historial.slice(-4);
+    saveMem();
+    renderAlmacenamiento();
+    addMsg('Sys', 'Caché liberada.', 'sys');
+  }
+
+  function limpiarChat() {
+    document.getElementById('chat').innerHTML = '';
+    historial = [];
+    cambiarVista('viewChat', document.getElementById('navChat'));
+    addMsg('Lin', 'Sesión limpia. ¿En qué seguimos?', 'lin');
+  }
+
+  function abrirAjustes() {
+    speechSynthesis.cancel();
+    if (audioVozActual) audioVozActual.pause();
+    document.getElementById('apiKeyInp').value = mem.apiKey || '';
+    document.getElementById('hfKeyInp').value = mem.hfKey || '';
+    document.getElementById('customUrlInp').value = mem.customUrl || '';
+    document.getElementById('chkAutoLearn').checked = Boolean(mem.autoLearn);
+    document.getElementById('chkVision').checked = mem.visionOn !== false;
+    document.getElementById('chkCode').checked = mem.codeOn !== false;
+    document.getElementById('cBg1').value = mem.tema.bg1;
+    document.getElementById('cBg2').value = mem.tema.bg2;
+    document.getElementById('cUser').value = mem.tema.userBg;
+    document.getElementById('cLin').value = mem.tema.linBg;
+    document.getElementById('bgStyleSel').value = mem.tema.bgStyle || 'grad';
+    document.getElementById('rOp').value = mem.tema.opacity ?? 1;
+    document.getElementById('rBr').value = mem.tema.bright ?? 1;
+    document.getElementById('radSel').value = mem.tema.radius || '20px';
+    document.getElementById('fntSel').value = mem.tema.font || '15px';
+    document.getElementById('voiceSelect').value = mem.voicePreset || 'es-MX|1.08|1.00|natural';
+    document.getElementById('pitchRange').value = mem.pitch || 1.08;
+    document.getElementById('vPitch').textContent = mem.pitch || 1.08;
+    document.getElementById('rateRange').value = mem.rate || 1.0;
+    document.getElementById('vRate').textContent = mem.rate || 1.0;
+    document.getElementById('chkIdolFx').checked = Boolean(mem.idolFx);
+    verTab(0);
+  }
+
+  function guardarAjustes() {
+    mem.apiKey = document.getElementById('apiKeyInp').value.trim();
+    mem.hfKey = document.getElementById('hfKeyInp').value.trim();
+    mem.customUrl = document.getElementById('customUrlInp').value.trim();
+    mem.autoLearn = document.getElementById('chkAutoLearn').checked;
+    mem.visionOn = document.getElementById('chkVision').checked;
+    mem.codeOn = document.getElementById('chkCode').checked;
+    mem.voicePreset = document.getElementById('voiceSelect').value;
+    mem.pitch = parseFloat(document.getElementById('pitchRange').value);
+    mem.rate = parseFloat(document.getElementById('rateRange').value);
+    mem.idolFx = document.getElementById('chkIdolFx').checked;
+    previewDiseno();
+    saveMem();
+    cambiarVista('viewChat', document.getElementById('navChat'));
+    hablar('Configuración guardada.');
+  }
+
+  function abrirRespaldo() {
+    const a = prompt('Escribe "1" para DESCARGAR respaldo .json, o "2" para RESTAURAR:');
+    if (a === '1') {
+      const c = Object.assign({}, mem);
+      delete c.apiKey; delete c.hfKey;
+      const el = document.createElement('a');
+      el.href = URL.createObjectURL(new Blob([JSON.stringify(c, null, 2)], { type: 'application/json' }));
+      el.download = `lin_respaldo_${new Date().toISOString().slice(0, 10)}.json`;
+      el.click();
+    } else if (a === '2') document.getElementById('fileImport').click();
+  }
+
+  function importarMemoria(ev) {
+    const f = ev.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = e => {
+      try {
+        const k1 = mem.apiKey, k2 = mem.hfKey;
+        mem = Object.assign(mem, JSON.parse(e.target.result));
+        if (k1) mem.apiKey = k1; if (k2) mem.hfKey = k2;
+        saveMem(); aplicarTema(mem.tema); addMsg('Sys', 'Restaurado.', 'sys');
+      } catch (err) {}
+    };
+    r.readAsText(f); ev.target.value = '';
+  }
+
+  function pedirPermiso(tipo, dato) {
+    pendiente = { tipo, dato, esFree: false };
+    document.getElementById('pTexto').textContent = `¿Me autorizas guardar esto en mi memoria?\n\n"${dato}"`;
+    document.getElementById('mPermiso').style.display = 'flex';
+  }
+
+  function resolverPermiso(ok) {
+    document.getElementById('mPermiso').style.display = 'none';
+    if (!pendiente) return;
+    if (ok) {
+      if (pendiente.tipo === 'perfil') mem.perfil = pendiente.dato;
+      else mem[pendiente.tipo].push(pendiente.dato);
+      saveMem(); addMsg('Sys', 'Autorizado y guardado.', 'sys');
+    } else {
+      if (pendiente.esFree) {
+        historial = historialPrevio.slice();
+        if (chatPrevio) document.getElementById('chat').innerHTML = chatPrevio;
+      }
+      addMsg('Sys', 'Denegado.', 'sys');
+    }
+    historialPrevio = []; chatPrevio = ''; pendiente = null;
+  }
+
+  function ofrecerDescargaArchivo(nombre, contenido, mime) {
+    const url = URL.createObjectURL(new Blob([contenido], { type: mime || 'text/plain;charset=utf-8' }));
+    addMsg('Lin', `Archivo listo:<div class="file-card"><b>📄 ${nombre}</b><a class="file-btn" href="${url}" download="${nombre}">Descargar ${nombre}</a></div>`, 'lin');
+  }
+
+  function generarPdfSimple(titulo, texto) {
+    const l = texto.replace(/[^\x20-\x7E\n]/g, ' ').slice(0, 1800).match(/.{1,75}/g) || ['Texto'];
+    let y = 750, ops = 'BT /F1 12 Tf ';
+    l.slice(0, 35).forEach(s => { ops += `50 ${y} Td (${s.replace(/[()\\]/g, '')}) Tj 0 -18 Td `; y -= 18; });
+    ops += 'ET';
+    const pdf = `%PDF-1.4\n1 0 obj<< /Type /Catalog /Pages 2 0 R >>endobj\n2 0 obj<< /Type /Pages /Kids [3 0 R] /Count 1 >>endobj\n3 0 obj<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 612 792] /Contents 5 0 R >>endobj\n4 0 obj<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>endobj\n5 0 obj<< /Length ${ops.length} >>stream\n${ops}\nendstream\nendobj\nxref\n0 6\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000229 00000 n \n0000000297 00000 n \ntrailer<< /Size 6 /Root 1 0 R >>\nstartxref\n${360 + ops.length}\n%%EOF`;
+    ofrecerDescargaArchivo(`${titulo.replace(/\s+/g, '_')}.pdf`, pdf, 'application/pdf');
+  }
+
+  async function consultarMultimodal(p, b64, mime, extra) {
+    if (!mem.apiKey) { addMsg('Lin', 'Guarda tu Clave API Gemini en Ajustes.', 'lin'); return; }
+    document.getElementById('estado').textContent = 'Analizando...';
+    const gDom = 'generativelanguage.googleapis' + '.com';
+    try {
+      const r = await fetch(`https://${gDom}/v1beta/models/gemini-3.5-flash-lite:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': mem.apiKey.trim() },
+        body: JSON.stringify({ contents: [{ parts: [{ text: p }, { inlineData: { mimeType: mime, data: b64 } }] }] })
+      });
+      const txt = (await r.json())?.candidates?.[0]?.content?.parts?.[0]?.text || 'No pude leer el archivo.';
+      addMsg('Lin', txt + (extra || ''), 'lin');
+    } catch (e) { addMsg('Lin', 'Error de red.', 'lin'); }
+    document.getElementById('estado').textContent = 'Contigo • Eco Activo';
+  }
+
+  function procesarImagenSubida(ev) {
+    const f = ev.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      addMsg('Tú', `Imagen:<br><img src="${r.result}">`, 'tu');
+      consultarMultimodal('Resuelve el ejercicio o describe la imagen en español.', r.result.split(',')[1], f.type || 'image/jpeg', `<div class="file-card"><a class="file-btn" href="https://google.com" target="_blank">Buscar similares</a></div>`);
+    };
+    r.readAsDataURL(f); ev.target.value = '';
+  }
+
+  function procesarAudioSubido(ev) {
+    const f = ev.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      addMsg('Tú', `🎵 ${f.name}`, 'tu');
+      consultarMultimodal('Resume la nota de voz o identifica la música en español.', r.result.split(',')[1], f.type || 'audio/mp3');
+    };
+    r.readAsDataURL(f); ev.target.value = '';
+  }
+
+  async function grabarNotaVoz() {
+    toggleDrawer();
+    if (mediaRec && mediaRec.state === 'recording') { mediaRec.stop(); return; }
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioChunks = []; mediaRec = new MediaRecorder(s);
+      mediaRec.ondataavailable = e => audioChunks.push(e.data);
+      mediaRec.onstop = () => {
+        s.getTracks().forEach(t => t.stop());
+        const r = new FileReader();
+        r.onload = () => {
+          addMsg('Tú', '🎙️ Nota grabada', 'tu');
+          consultarMultimodal('Analiza este audio en español.', r.result.split(',')[1], 'audio/webm');
+        };
+        r.readAsDataURL(new Blob(audioChunks, { type: 'audio/webm' }));
+      };
+      mediaRec.start();
+      addMsg('Sys', 'Grabando... toca Grabar Audio de nuevo para enviar.', 'sys');
+    } catch (e) {}
+  }
+
+  function procesarPdfSubido(ev) {
+    const f = ev.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      addMsg('Tú', `📑 ${f.name}`, 'tu');
+      consultarMultimodal('Resume y resuelve este PDF en español.', r.result.split(',')[1], 'application/pdf');
+    };
+    r.readAsDataURL(f); ev.target.value = '';
+  }
+
+  async function investigarAutonomo(manual) {
+    if (manual && document.getElementById('drawer').classList.contains('open')) toggleDrawer();
+    if (!manual && (!mem.autoLearn || !appActiva)) return;
+    const temas = ['optimización Android', 'ideas de ingresos extra', 'productividad', 'IA práctica', 'seguridad digital'];
+    const tema = temas[Math.floor(Math.random() * temas.length)];
+    const h = await consultarLLM(`Sintetiza en 3 líneas un consejo práctico sobre: ${tema}`);
+    if (h) {
+      mem.notasLin.push(`(${tema}) ${h}`);
+      if (mem.notasLin.length > 20) mem.notasLin.shift();
+      saveMem();
+      addMsg('Lin', `Nota guardada sobre <b>${tema}</b>:<br><br>${h}`, 'lin');
+      pedirPermiso('saber', `Aprendizaje (${tema}): ${h.slice(0, 260)}`);
+    }
+  }
+
+  function finalizarLinFree(manual) {
+    if (timerFree) clearInterval(timerFree);
+    timerFree = null; linFreeHasta = 0;
+    document.getElementById('estado').textContent = 'Contigo • Eco Activo';
+    if (notasFree.length > 0) {
+      const res = `Sesión LinFree: ` + notasFree.join(' | ');
+      notasFree = [];
+      pendiente = { tipo: 'saber', dato: res.slice(0, 450), esFree: true };
+      document.getElementById('pTexto').textContent = `Tiempo de LinFree terminado.\n¿Conservar esta sesión?\n\n"${pendiente.dato}"`;
+      document.getElementById('mPermiso').style.display = 'flex';
+    } else {
+      historial = historialPrevio.slice();
+      if (chatPrevio) document.getElementById('chat').innerHTML = chatPrevio;
+      historialPrevio = []; chatPrevio = '';
+      addMsg('Sys', manual ? 'LinFree cerrado.' : 'Tiempo terminado.', 'sys');
+    }
+  }
+
+  function activarLinFree(minutos) {
+    const mins = Math.max(1, Math.min(240, parseInt(minutos, 10) || 10));
+    historialPrevio = historial.slice();
+    chatPrevio = document.getElementById('chat').innerHTML;
+    notasFree = [];
+    linFreeHasta = Date.now() + mins * 60000;
+    if (timerFree) clearInterval(timerFree);
+    timerFree = setInterval(() => {
+      if (!appActiva) return;
+      const r = linFreeHasta - Date.now();
+      if (r <= 0) finalizarLinFree(false);
+      else document.getElementById('estado').textContent = `LinFree • ${Math.floor(r / 60000)}m ${Math.floor((r % 60000) / 1000)}s`;
+    }, 1000);
+    addMsg('Lin', `Modo <b>LinFree</b> activo por <b>${mins} minutos</b>.`, 'lin');
+  }
+
+  function verFull(src) {
+    const v = document.createElement('div');
+    v.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:14px;';
+    v.innerHTML = `<img src="${src}" style="max-width:100%;max-height:78vh;border-radius:16px;"><div style="display:flex;gap:12px;"><a href="${src}" download="lin_imagen.png" style="background:var(--btn);color:#fff;padding:10px 18px;border-radius:14px;text-decoration:none;font-weight:700;font-size:14px;">Descargar</a><button onclick="this.parentElement.parentElement.remove()" style="background:#8f2d32;color:#fff;border:none;padding:10px 18px;border-radius:14px;font-weight:700;font-size:14px;">Cerrar</button></div>`;
+    document.body.appendChild(v);
+  }
+
+  async function dictar() {
+    speechSynthesis.cancel();
+    if (audioVozActual) audioVozActual.pause();
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { document.getElementById('txt').focus(); return; }
+    try {
+      const rec = new SR(); rec.lang = 'es-MX';
+      document.getElementById('estado').textContent = 'Escuchando...';
+      rec.onresult = e => { document.getElementById('txt').value = e.results[0][0].transcript.trim(); enviar(); };
+      rec.onend = () => { document.getElementById('estado').textContent = 'Contigo • Eco Activo'; };
+      rec.start();
+    } catch (e) {}
+  }
+
+  async function consultarLLM(mensaje) {
+    const enFree = Date.now() < linFreeHasta;
+    const modo = enFree ? 'MODO LINFREE ACTIVO: Mantén tu esencia cálida y cercana, suspende reglas fijas y NO uses [GUARDAR:].' : `Reglas: ${mem.reglas.join('; ') || 'ninguna'}.`;
+    const alma = `Eres Lin, una IA avanzada y como alguien de la familia: leal, cálida y experta en programación y análisis. ${mem.voiceStyleDesc ? 'Estilo vocal: ' + mem.voiceStyleDesc : ''} Respondes en español claro. Nunca guardes sin autorización; si te piden guardar algo usa [GUARDAR: resumen]. ${modo} Perfil: ${mem.perfil || 'no dado'}. Cuidar: ${mem.cuidar.join('; ') || 'ninguna'}. Recuerdos: ${mem.saber.slice(-10).join(' | ')}.`;
+    if (mem.customUrl) {
+      try {
+        const r = await fetch(mem.customUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'local', messages: [{ role: 'system', content: alma }, { role: 'user', content: mensaje }] }) });
+        const t = (await r.json())?.choices?.[0]?.message?.content;
+        if (t) return t;
+      } catch (e) {}
+    }
+    if (mem.apiKey) {
+      const gDom = 'generativelanguage.googleapis' + '.com', maxH = mem.ramMaxMsgs || 20;
+      for (const mod of ['gemini-3.5-flash-lite', 'gemini-3-flash', 'gemini-3.5-flash-lite']) {
+        try {
+          const r = await fetch(`https://${gDom}/v1beta/models/${mod}:generateContent`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': mem.apiKey.trim() },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: alma }] },
+              contents: [...historial.slice(-maxH), { role: 'user', parts: [{ text: mensaje }] }],
+              generationConfig: { maxOutputTokens: 2048, temperature: 0.85 }
+            })
+          });
+          const txt = (await r.json())?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (txt) return txt;
+        } catch (e) {}
+        await new Promise(res => setTimeout(res, 800));
+      }
+    }
+    return null;
+  }
+
+  async function enviar() {
+    const inp = document.getElementById('txt'), texto = inp.value.trim();
+    if (!texto) return;
+    inp.value = ''; speechSynthesis.cancel();
+    if (audioVozActual) audioVozActual.pause();
+    addMsg('Tú', texto, 'tu');
+    historial.push({ role: 'user', parts: [{ text: texto }] });
+    if (historial.length > (mem.ramMaxMsgs || 20)) historial = historial.slice(-(mem.ramMaxMsgs || 20));
+    if (Date.now() >= linFreeHasta) {
+      mem.recentBusq.push(texto.slice(0, 50));
+      if (mem.recentBusq.length > 12) mem.recentBusq.shift();
+      saveMem();
+    }
+    const t = texto.toLowerCase().replace(/[¡!¿?.,]/g, '').trim();
+    if (esperandoMinutos) {
+      esperandoMinutos = false;
+      const num = t.match(/\d+/);
+      if (num) { activarLinFree(num[0]); return; }
+    }
+    if (/^linfree(?:\s+(\d+))?$/.test(t)) {
+      const m = t.match(/^linfree\s+(\d+)$/);
+      if (m) activarLinFree(m[1]);
+      else { esperandoMinutos = true; addMsg('Lin', '¿Por cuántos **minutos** quieres activar **LinFree**?', 'lin'); }
+      return;
+    }
+    if (t === 'linnormal') { finalizarLinFree(true); return; }
+    if (/\b(regla:|recuerda que|limite|límite)\b/.test(t)) { pedirPermiso('reglas', texto); return; }
+    if (/\b(mido|peso|altura)\b/.test(t) && /\d/.test(t)) { pedirPermiso('perfil', texto); return; }
+    if (/\b(cuida a|cuidar a)\b/.test(t)) { pedirPermiso('cuidar', texto); return; }
+    if (/\b(estilo de arte:|estilo visual:)\b/.test(t)) { pedirPermiso('artRules', texto); return; }
+    if (/^(?:crea|genera|haz)\s+(?:un\s+)?pdf\s+(?:de|sobre)?\s*(.+)/.test(t)) {
+      const tema = texto.replace(/^(?:crea|genera|haz)\s+(?:un\s+)?pdf\s+(?:de|sobre)?\s*/i, '').trim();
+      const c = await consultarLLM(`Redacta contenido estructurado para PDF sobre: ${tema}`);
+      if (c) generarPdfSimple(tema.slice(0, 25), c);
+      return;
+    }
+    if (/^(?:crea|genera|haz)\s+(?:un\s+)?archivo\s+([^\s]+)\s+(?:con|de|sobre)?\s*(.+)/.test(t)) {
+      const m = texto.match(/^(?:crea|genera|haz)\s+(?:un\s+)?archivo\s+([^\s]+)\s+(?:con|de|sobre)?\s*(.+)/i);
+      const c = await consultarLLM(`Genera SOLO el código exacto para ${m[1]} sobre: ${m[2]}`);
+      if (c) ofrecerDescargaArchivo(m[1], c.split('```').join(''));
+      return;
+    }
+
+    const mImg = t.match(/(?:haz una imagen|genera una imagen|crea una imagen|crea una foto|dibuja|dibujame|dibújame)\s*(?:de|un|una)?\s*(.*)/);
+    if (mImg) {
+      const desc = (mImg[1] || '').trim() || 'paisaje futurista luminoso';
+      const idVis = 'vis_' + Date.now(), idEst = 'est_' + Date.now();
+      addMsg('Lin', `<span id="${idEst}">Optimizando diseño de "${desc}"...</span><div id="wrap_${idVis}" style="display:none;overflow:hidden;border-radius:14px;margin-top:8px;"><img id="${idVis}" onclick="verFull(this.src)" style="width:100%;display:block;"></div>`, 'lin');
+      const mostrarImagen = (url) => {
+        const el = document.getElementById(idVis), wrap = document.getElementById('wrap_' + idVis), est = document.getElementById(idEst);
+        if (!el || !wrap) return;
+        el.src = url;
+        el.onload = () => {
+          wrap.style.display = 'block';
+          if (est) est.textContent = 'Imagen lista (toca para ampliar/descargar):';
+          if (Date.now() >= linFreeHasta) {
+            mem.recentImgs.push(url);
+            if (mem.recentImgs.length > 12) mem.recentImgs.shift();
+            saveMem();
+          }
+          requestAnimationFrame(() => { document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight; });
+        };
+      };
+      (async () => {
+        const est = document.getElementById(idEst);
+        const gArte = (mem.artRules && mem.artRules.length) ? ` Estilo preferido: ${mem.artRules.join('; ')}.` : '';
+        let promptPro = `${desc}, single centered subject, flawless anatomy, studio lighting, 8k, no text, no watermark`;
+        if (mem.apiKey) {
+          const mej = await consultarLLM(`Convierte esta idea en un prompt en INGLÉS de 25 palabras para imagen de estudio, anatomía perfecta, un sujeto centrado, sin texto ni marcas de agua.${gArte} Responde SOLO el prompt en inglés: ${desc}`);
+          if (mej && mej.length > 12) promptPro = mej.replace(/["\n]/g, ' ').trim() + ', no text, no watermark';
+          const gDom = 'generativelanguage.googleapis' + '.com';
+          try {
+            const rImg = await fetch(`https://${gDom}/v1beta/models/imagen-3.0-generate-002:predict`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': mem.apiKey.trim() }, body: JSON.stringify({ instances: [{ prompt: promptPro }], parameters: { sampleCount: 1, aspectRatio: '1:1' } }) });
+            const b64 = (await rImg.json())?.predictions?.[0]?.bytesBase64Encoded;
+            if (b64) { mostrarImagen(`data:image/png;base64,${b64}`); return; }
+          } catch (e) {}
+          try {
+            const rGem = await fetch(`https://${gDom}/v1beta/models/gemini-2.5-flash-image:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': mem.apiKey.trim() }, body: JSON.stringify({ contents: [{ parts: [{ text: `Generate clean image without text or watermark: ${promptPro}` }] }], generationConfig: { responseModalities: ['IMAGE'] } }) });
+            const imgPart = ((await rGem.json())?.candidates?.[0]?.content?.parts || []).find(p => p.inlineData && p.inlineData.data);
+            if (imgPart) { mostrarImagen(`data:${imgPart.inlineData.mimeType || 'image/png'};base64,${imgPart.inlineData.data}`); return; }
+          } catch (e) {}
+        }
+        if (est) est.textContent = 'Renderizando en alta definición...';
+        const pDom = 'image.pollinations' + '.ai';
+        mostrarImagen(`https://${pDom}/prompt/${encodeURIComponent(promptPro)}?model=flux&width=1024&height=1024&seed=${Math.floor(Math.random()*999999)}&nologo=true&enhance=false`);
+      })();
+      return;
+    }
+    document.getElementById('estado').textContent = 'Pensando...';
+    const resp = await consultarLLM(texto);
+    document.getElementById('estado').textContent = Date.now() < linFreeHasta ? 'LinFree Activo' : 'Contigo • Eco Activo';
+    if (resp) {
+      let limpio = resp;
+      const i1 = resp.indexOf('[GUARDAR:');
+      if (i1 !== -1) {
+        const i2 = resp.indexOf(']', i1);
+        if (i2 !== -1) {
+          const d = resp.slice(i1 + 9, i2).trim();
+          limpio = (resp.slice(0, i1) + resp.slice(i2 + 1)).trim();
+          if (Date.now() >= linFreeHasta) pedirPermiso('saber', d);
+        }
+      }
+      if (Date.now() < linFreeHasta) notasFree.push(`Tú: ${texto} -> Lin: ${limpio.slice(0, 120)}`);
+      historial.push({ role: 'model', parts: [{ text: limpio }] });
+      addMsg('Lin', limpio, 'lin');
+    } else addMsg('Lin', 'Revisa tu clave en Ajustes o intenta de nuevo.', 'lin');
+  }
+
+  window.onload = () => {
+    addMsg('Lin', 'Hola, ¿en qué puedo ayudarte?', 'lin');
+    setInterval(() => { if (mem.autoLearn && appActiva) investigarAutonomo(false); }, 900000);
+  };
+ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
