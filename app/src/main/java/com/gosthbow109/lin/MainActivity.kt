@@ -53,7 +53,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 }
             }
 
-            webViewClient = object : WebViewClient()
+            webViewClient = object : WebViewClient() {}
         }
 
         setContentView(webView)
