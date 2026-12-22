@@ -19,7 +19,6 @@ jobs:
       - name: Configurar Icono Neon, Manifiesto Flotante y Reparar JS
         run: |
           mkdir -p app/src/main/res/mipmap-xxhdpi app/src/main/res/xml
-          curl -sL "https://githubusercontent.com" -o app/src/main/res/mipmap-xxhdpi/ic_launcher.png
           python3 -c '
           import re
           # 1. Reparar sintaxis JS cortada en index.html
