@@ -121,7 +121,7 @@ window.addEventListener('DOMContentLoaded', () => {
     window.setEstadoLin('Pensando...');
     try {
       const h1 = 'https://generativelanguage.';
-      const h2 = 'https://googleapis.com';
+      const h2 = 'https://googleapis.com'
       const h3 = 'gemini-2.5-flash:generateContent?key=';
       const res = await fetch(h1 + h2 + h3 + encodeURIComponent(apiKey), {
         method: 'POST',
