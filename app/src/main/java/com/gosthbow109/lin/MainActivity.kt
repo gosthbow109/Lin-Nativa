@@ -79,7 +79,20 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         @JavascriptInterface
         fun escucharUnaVez() {
-            runOnUiThread { iniciarDictado(false) }
+            runOnUiThread {
+                tts?.stop()
+                detenerMicrofono()
+                try {
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-MX")
+                        putExtra(RecognizerIntent.EXTRA_PROMPT, "Habla con LIN...")
+                    }
+                    startActivityForResult(intent, 202)
+                } catch (e: Exception) {
+                    iniciarDictado(false)
+                }
+            }
         }
 
         @JavascriptInterface
@@ -151,6 +164,16 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private fun enviarTexto(texto: String) {
         val seguro = texto.replace(92.toChar().toString(), "").replace("'", " ").replace("\n", " ")
         webView.evaluateJavascript("if(window.recibirVozLin) window.recibirVozLin('$seguro');", null)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        webView.evaluateJavascript("if(window.setEstadoLin) window.setEstadoLin('Contigo • Eco Activo');", null)
+        if (requestCode == 202 && resultCode == RESULT_OK) {
+            val texto = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() ?: ""
+            if (texto.isNotBlank()) enviarTexto(texto)
+        }
     }
 
     override fun onPause() {
