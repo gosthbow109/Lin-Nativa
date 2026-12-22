@@ -16,25 +16,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.5'
-      - name: Configurar Icono Neon, Manifiesto Flotante y Reparar JS
+      - name: Configurar Icono, Manifiesto y Enlace Nativo
         run: |
-          mkdir -p app/src/main/res/mipmap-xxhdpi app/src/main/res/xml
-          mv app/src/main/res/mipmap-xxhdpi/launchericon-512x512.png app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          mkdir -p app/src/main/res/mipmap-xxhdpi
+          if [ -f app/src/main/res/mipmap-xxhdpi/launchericon-512x512.png ]; then
+            mv app/src/main/res/mipmap-xxhdpi/launchericon-512x512.png app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          fi
           python3 -c '
-          import re
-          html = open("app/src/main/assets/index.html", encoding="utf-8").read()
-          html = html.replace("=;", "=[];").replace("?.?.?", "?.[0]?.")
-          html = re.sub(r"\?\.\?\.", "?.[0]?.", html)
-          open("app/src/main/assets/index.html", "w", encoding="utf-8").write(html)
-
           ns = "http://" + "schemas.android." + "com/apk/" + "res/android"
-          vis = f"""<?xml version="1.0" encoding="utf-8"?>
-          <voice-interaction-service xmlns:android="{ns}"
-              android:sessionService="com.gosthbow109.lin.LinSessionService"
-              android:recognitionService="com.google.android.googlequicksearchbox/com.google.android.voicesearch.serviceapi.GoogleRecognitionService"
-              android:supportsAssist="true" />"""
-          open("app/src/main/res/xml/voice_interaction.xml", "w").write(vis)
-
           xml = f"""<?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="{ns}">
               <uses-permission android:name="android.permission.INTERNET" />
@@ -55,16 +44,15 @@ jobs:
                           <category android:name="android.intent.category.DEFAULT" />
                       </intent-filter>
                   </activity>
-                  <service android:name=".LinVoiceService" android:label="LIN" android:permission="android.permission.BIND_VOICE_INTERACTION" android:exported="true">
-                      <meta-data android:name="android.voice_interaction" android:resource="@xml/voice_interaction" />
-                      <intent-filter>
-                          <action android:name="android.service.voice.VoiceInteractionService" />
-                      </intent-filter>
-                  </service>
-                  <service android:name=".LinSessionService" android:permission="android.permission.BIND_VOICE_INTERACTION" android:exported="true" />
               </application>
           </manifest>"""
           open("app/src/main/AndroidManifest.xml", "w").write(xml)
+          b_close = chr(60) + "/body" + chr(62)
+          tag = chr(60) + "script src=\"lin-nativa.js\"" + chr(62) + chr(60) + "/script" + chr(62)
+          html = open("app/src/main/assets/index.html", encoding="utf-8").read()
+          if "lin-nativa.js" not in html:
+              html = html.replace(b_close, tag + "\n" + b_close)
+              open("app/src/main/assets/index.html", "w", encoding="utf-8").write(html)
           '
       - name: Compilar APK Nativo
         run: gradle assembleDebug
