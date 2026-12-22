@@ -2,10 +2,18 @@ package com.gosthbow109.lin
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.Service
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -20,12 +28,79 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import java.util.Locale
 
+class LinEscuchaService : Service() {
+    private var recognizer: SpeechRecognizer? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private var activo = false
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val ch = NotificationChannel("lin_voz", "LIN Escucha Activa", NotificationManager.IMPORTANCE_LOW)
+            getSystemService(NotificationManager::class.java)?.createNotificationChannel(ch)
+            val notif = Notification.Builder(this, "lin_voz")
+                .setContentTitle("LIN te escucha")
+                .setContentText("Di 'Ey Lin' para abrir")
+                .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+                .build()
+            startForeground(1, notif)
+        }
+        activo = true
+        escucharEnSegundoPlano()
+        return START_STICKY
+    }
+
+    private fun escucharEnSegundoPlano() {
+        if (!activo || !SpeechRecognizer.isRecognitionAvailable(this)) return
+        handler.post {
+            try {
+                recognizer?.destroy()
+                recognizer = SpeechRecognizer.createSpeechRecognizer(this)
+                val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-MX")
+                }
+                recognizer?.setRecognitionListener(object : RecognitionListener {
+                    override fun onResults(results: Bundle?) {
+                        val texto = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.lowercase(Locale.ROOT) ?: ""
+                        if (texto.contains("ey lin") || texto.contains("oye lin") || texto.contains("hey lin") || texto.contains("elin")) {
+                            val orden = texto.replace("ey lin", "").replace("oye lin", "").replace("hey lin", "").replace("elin", "").trim()
+                            val abrir = Intent(this@LinEscuchaService, MainActivity::class.java).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                                putExtra("orden_voz", orden)
+                            }
+                            startActivity(abrir)
+                        }
+                        if (activo) handler.postDelayed({ escucharEnSegundoPlano() }, 400)
+                    }
+                    override fun onError(error: Int) {
+                        if (activo) handler.postDelayed({ escucharEnSegundoPlano() }, 800)
+                    }
+                    override fun onReadyForSpeech(params: Bundle?) {}
+                    override fun onBeginningOfSpeech() {}
+                    override fun onRmsChanged(rmsdB: Float) {}
+                    override fun onBufferReceived(buffer: ByteArray?) {}
+                    override fun onEndOfSpeech() {}
+                    override fun onPartialResults(partialResults: Bundle?) {}
+                    override fun onEvent(eventType: Int, params: Bundle?) {}
+                })
+                recognizer?.startListening(i)
+            } catch (e: Exception) {}
+        }
+    }
+
+    override fun onDestroy() {
+        activo = false
+        recognizer?.destroy()
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+}
+
 class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private lateinit var webView: WebView
     private var tts: TextToSpeech? = null
-    private var speechRecognizer: SpeechRecognizer? = null
-    private var manosLibresOn = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,11 +128,49 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 }
             }
 
-            webViewClient = object : WebViewClient() {}
+            webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    super.onPageFinished(view, url)
+                    procesarIntentAsistente(intent)
+                }
+            }
         }
 
         setContentView(webView)
         webView.loadUrl("file:///android_asset/index.html")
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        procesarIntentAsistente(intent)
+    }
+
+    private fun procesarIntentAsistente(i: Intent?) {
+        if (i == null) return
+        val orden = i.getStringExtra("orden_voz")
+        if (!orden.isNullOrBlank()) {
+            i.removeExtra("orden_voz")
+            enviarTexto(orden)
+            return
+        }
+        if (i.action == Intent.ACTION_ASSIST || i.action == Intent.ACTION_VOICE_COMMAND || i.hasExtra("orden_voz")) {
+            i.action = null
+            webView.evaluateJavascript("if(window.activarAuraAsistente) window.activarAuraAsistente(true);", null)
+            lanzarReconocedorNativo()
+        }
+    }
+
+    private fun lanzarReconocedorNativo() {
+        tts?.stop()
+        try {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-MX")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "LIN te escucha...")
+            }
+            startActivityForResult(intent, 202)
+        } catch (e: Exception) {}
     }
 
     override fun onInit(status: Int) {
@@ -70,7 +183,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         @JavascriptInterface
         fun hablarNativo(texto: String, pitch: Float, rate: Float) {
             runOnUiThread {
-                detenerMicrofono()
                 tts?.setPitch(pitch)
                 tts?.setSpeechRate(rate)
                 tts?.speak(texto, TextToSpeech.QUEUE_FLUSH, null, "LIN_TTS")
@@ -79,86 +191,21 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         @JavascriptInterface
         fun escucharUnaVez() {
-            runOnUiThread {
-                tts?.stop()
-                detenerMicrofono()
-                try {
-                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-MX")
-                        putExtra(RecognizerIntent.EXTRA_PROMPT, "Habla con LIN...")
-                    }
-                    startActivityForResult(intent, 202)
-                } catch (e: Exception) {
-                    iniciarDictado(false)
-                }
-            }
+            runOnUiThread { lanzarReconocedorNativo() }
         }
 
         @JavascriptInterface
         fun toggleManosLibres(activar: Boolean) {
             runOnUiThread {
-                manosLibresOn = activar
-                if (activar) iniciarDictado(true) else detenerMicrofono()
-            }
-        }
-    }
-
-    private fun detenerMicrofono() {
-        try {
-            speechRecognizer?.stopListening()
-            speechRecognizer?.cancel()
-            speechRecognizer?.destroy()
-            speechRecognizer = null
-        } catch (e: Exception) {
-        }
-    }
-
-    private fun iniciarDictado(continuo: Boolean) {
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) return
-        tts?.stop()
-        detenerMicrofono()
-        speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this)
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-MX")
-        }
-        speechRecognizer?.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) {
-                webView.evaluateJavascript("if(window.setEstadoLin) window.setEstadoLin('Escuchando...');", null)
-            }
-            override fun onResults(results: Bundle?) {
-                val frase = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""
-                webView.evaluateJavascript("if(window.setEstadoLin) window.setEstadoLin('Contigo • Eco Activo');", null)
-                if (continuo) {
-                    val baja = frase.lowercase(Locale.ROOT)
-                    if (baja.contains("ey lin") || baja.contains("oye lin") || baja.contains("hey lin")) {
-                        val orden = baja.replace("ey lin", "").replace("oye lin", "").replace("hey lin", "").trim()
-                        if (orden.isNotEmpty()) enviarTexto(orden)
-                        else tts?.speak("Dime, te escucho.", TextToSpeech.QUEUE_FLUSH, null, "WAKE")
-                    }
-                    if (manosLibresOn) iniciarDictado(true) else detenerMicrofono()
+                val svc = Intent(this@MainActivity, LinEscuchaService::class.java)
+                if (activar) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc)
+                    else startService(svc)
                 } else {
-                    detenerMicrofono()
-                    if (frase.isNotBlank()) enviarTexto(frase)
+                    stopService(svc)
                 }
             }
-            override fun onError(error: Int) {
-                webView.evaluateJavascript("if(window.setEstadoLin) window.setEstadoLin('Contigo • Eco Activo');", null)
-                if (continuo && manosLibresOn) {
-                    webView.postDelayed({ iniciarDictado(true) }, 800)
-                } else {
-                    detenerMicrofono()
-                }
-            }
-            override fun onBeginningOfSpeech() {}
-            override fun onRmsChanged(rmsdB: Float) {}
-            override fun onBufferReceived(buffer: ByteArray?) {}
-            override fun onEndOfSpeech() {}
-            override fun onPartialResults(partialResults: Bundle?) {}
-            override fun onEvent(eventType: Int, params: Bundle?) {}
-        })
-        speechRecognizer?.startListening(intent)
+        }
     }
 
     private fun enviarTexto(texto: String) {
@@ -176,14 +223,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
-    override fun onPause() {
-        super.onPause()
-        detenerMicrofono()
-    }
-
     override fun onDestroy() {
         tts?.shutdown()
-        detenerMicrofono()
         super.onDestroy()
     }
 }
