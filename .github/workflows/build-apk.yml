@@ -16,18 +16,34 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.5'
-      - name: Generar AndroidManifest limpio
+      - name: Configurar Icono Neon, Manifiesto Flotante y Reparar JS
         run: |
+          mkdir -p app/src/main/res/mipmap-xxhdpi app/src/main/res/xml
+          curl -sL "https://githubusercontent.com" -o app/src/main/res/mipmap-xxhdpi/ic_launcher.png
           python3 -c '
-          p1 = "http://" + "schemas.android."
-          p2 = "com/apk/" + "res/android"
-          ns = p1 + p2
+          import re
+          # 1. Reparar sintaxis JS cortada en index.html
+          html = open("app/src/main/assets/index.html", encoding="utf-8").read()
+          html = html.replace("=;", "=[];").replace("?.?.?", "?.[0]?.")
+          html = re.sub(r"\?\.\?\.", "?.[0]?.", html)
+          open("app/src/main/assets/index.html", "w", encoding="utf-8").write(html)
+
+          # 2. Crear XML de VoiceInteractionService (ventana flotante tipo Gemini/Folax)
+          ns = "http://" + "schemas.android." + "com/apk/" + "res/android"
+          vis = f"""<?xml version="1.0" encoding="utf-8"?>
+          <voice-interaction-service xmlns:android="{ns}"
+              android:sessionService="com.gosthbow109.lin.LinSessionService"
+              android:recognitionService="com.google.android.googlequicksearchbox/com.google.android.voicesearch.serviceapi.GoogleRecognitionService"
+              android:supportsAssist="true" />"""
+          open("app/src/main/res/xml/voice_interaction.xml", "w").write(vis)
+
+          # 3. Crear AndroidManifest.xml completo con icono y ventana flotante
           xml = f"""<?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="{ns}">
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.RECORD_AUDIO" />
               <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-              <application android:allowBackup="true" android:label="LIN" android:theme="@style/Theme.AppCompat.NoActionBar" android:usesCleartextTraffic="true">
+              <application android:allowBackup="true" android:icon="@mipmap/ic_launcher" android:label="LIN" android:theme="@style/Theme.AppCompat.NoActionBar" android:usesCleartextTraffic="true">
                   <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:screenOrientation="portrait">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
@@ -42,6 +58,13 @@ jobs:
                           <category android:name="android.intent.category.DEFAULT" />
                       </intent-filter>
                   </activity>
+                  <service android:name=".LinVoiceService" android:label="LIN" android:permission="android.permission.BIND_VOICE_INTERACTION" android:exported="true">
+                      <meta-data android:name="android.voice_interaction" android:resource="@xml/voice_interaction" />
+                      <intent-filter>
+                          <action android:name="android.service.voice.VoiceInteractionService" />
+                      </intent-filter>
+                  </service>
+                  <service android:name=".LinSessionService" android:permission="android.permission.BIND_VOICE_INTERACTION" android:exported="true" />
               </application>
           </manifest>"""
           open("app/src/main/AndroidManifest.xml", "w").write(xml)
