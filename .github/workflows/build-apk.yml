@@ -19,15 +19,14 @@ jobs:
       - name: Configurar Icono Neon, Manifiesto Flotante y Reparar JS
         run: |
           mkdir -p app/src/main/res/mipmap-xxhdpi app/src/main/res/xml
+          cp app/src/main/res/mipmap-xxhdpi/launchericon-512x512.png app/src/main/res/mipmap-xxhdpi/ic_launcher.png
           python3 -c '
           import re
-          # 1. Reparar sintaxis JS cortada en index.html
           html = open("app/src/main/assets/index.html", encoding="utf-8").read()
           html = html.replace("=;", "=[];").replace("?.?.?", "?.[0]?.")
           html = re.sub(r"\?\.\?\.", "?.[0]?.", html)
           open("app/src/main/assets/index.html", "w", encoding="utf-8").write(html)
 
-          # 2. Crear XML de VoiceInteractionService (ventana flotante tipo Gemini/Folax)
           ns = "http://" + "schemas.android." + "com/apk/" + "res/android"
           vis = f"""<?xml version="1.0" encoding="utf-8"?>
           <voice-interaction-service xmlns:android="{ns}"
@@ -36,7 +35,6 @@ jobs:
               android:supportsAssist="true" />"""
           open("app/src/main/res/xml/voice_interaction.xml", "w").write(vis)
 
-          # 3. Crear AndroidManifest.xml completo con icono y ventana flotante
           xml = f"""<?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="{ns}">
               <uses-permission android:name="android.permission.INTERNET" />
