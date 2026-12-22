@@ -1,13 +1,35 @@
 window.addEventListener('DOMContentLoaded', () => {
-  document.body.style.background = '#080a0f';
   const ALMA_LIN = 'Eres LIN, asistente virtual leal, cálida y protectora. Responde de forma directa, objetiva y sin sermones ni rodeos innecesarios. Si una petición choca con una limitación técnica o de seguridad, ofrece inmediatamente alternativas prácticas y útiles dentro de tus capacidades.';
 
   const st = document.createElement('style');
-  st.textContent = '#sidebar, .sidebar { transition: clip-path 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease !important; clip-path: circle(0px at var(--mx, 28px) var(--my, 32px)); opacity: 0; pointer-events: none; box-shadow: 0 0 28px rgba(92, 225, 230, 0.25); } #sidebar.open, .sidebar.open, #sidebar.active, .sidebar.active { clip-path: circle(150vmax at var(--mx, 28px) var(--my, 32px)) !important; opacity: 1 !important; pointer-events: auto !important; }';
+  st.textContent = `
+    header, .header { display: flex !important; align-items: center !important; }
+    #btnMenu { order: -1 !important; margin-right: 10px !important; }
+    #sidebar, #menuPanel {
+      transition: clip-path 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease !important;
+      clip-path: circle(0px at var(--mx, 28px) var(--my, 32px));
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: 0 0 32px rgba(92, 225, 230, 0.35);
+    }
+    #sidebar.open, #menuPanel.open, #sidebar.active, #menuPanel.active {
+      clip-path: circle(150vmax at var(--mx, 28px) var(--my, 32px)) !important;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+    }
+    @keyframes auraFolax {
+      0% { box-shadow: inset 0 0 18px rgba(92, 225, 230, 0.35), inset 0 -12px 35px rgba(138, 43, 226, 0.35); }
+      50% { box-shadow: inset 0 0 42px rgba(92, 225, 230, 0.75), inset 0 -24px 60px rgba(138, 43, 226, 0.65); }
+      100% { box-shadow: inset 0 0 18px rgba(92, 225, 230, 0.35), inset 0 -12px 35px rgba(138, 43, 226, 0.35); }
+    }
+    body.asistente-activo {
+      animation: auraFolax 2.4s infinite ease-in-out;
+    }
+  `;
   document.head.appendChild(st);
 
-  const btnMenu = document.getElementById('btnMenu') || document.querySelector('.menu-btn');
-  const panelMenu = document.getElementById('sidebar') || document.querySelector('.sidebar');
+  const btnMenu = document.getElementById('btnMenu');
+  const panelMenu = document.getElementById('sidebar') || document.getElementById('menuPanel');
   if (btnMenu && panelMenu) {
     const setOrigen = () => {
       const r = btnMenu.getBoundingClientRect();
@@ -18,9 +40,15 @@ window.addEventListener('DOMContentLoaded', () => {
     btnMenu.addEventListener('click', setOrigen, true);
   }
 
+  window.activarAuraAsistente = (on) => {
+    if (on) document.body.classList.add('asistente-activo');
+    else document.body.classList.remove('asistente-activo');
+  };
+
   window.setEstadoLin = (t) => {
     const e = document.getElementById('estado');
     if (e) e.textContent = t;
+    window.activarAuraAsistente(t.includes('Escuchando'));
   };
 
   window.recibirVozLin = (t) => {
@@ -54,27 +82,28 @@ window.addEventListener('DOMContentLoaded', () => {
     btn.onclick = activarMicroNativo;
   });
 
-  const barra = document.getElementById('btnVoz')?.parentElement;
-  if (barra && !document.getElementById('btnEyLin')) {
+  if (panelMenu && !document.getElementById('btnEyLin')) {
     const b = document.createElement('button');
     b.id = 'btnEyLin';
     b.className = 'icon-btn off';
-    b.textContent = 'Ey Lin: OFF';
+    b.style.cssText = 'width:100%;margin:6px 0;padding:10px;border-radius:10px;';
+    b.textContent = 'Ey Lin (2do plano): OFF';
     let on = false;
     b.onclick = () => {
       on = !on;
-      b.textContent = on ? 'Ey Lin: ON' : 'Ey Lin: OFF';
+      b.textContent = on ? 'Ey Lin (2do plano): ON' : 'Ey Lin (2do plano): OFF';
       b.className = on ? 'icon-btn on' : 'icon-btn off';
       if (window.LinNativa) window.LinNativa.toggleManosLibres(on);
     };
-    barra.prepend(b);
+    panelMenu.appendChild(b);
   }
 
-  if (barra && !document.getElementById('btnLinFree')) {
+  if (panelMenu && !document.getElementById('btnLinFree')) {
     const bf = document.createElement('button');
     bf.id = 'btnLinFree';
     const yaOn = Date.now() < parseInt(localStorage.getItem('lin_free_expira') || '0', 10);
     bf.className = yaOn ? 'icon-btn on' : 'icon-btn off';
+    bf.style.cssText = 'width:100%;margin:6px 0;padding:10px;border-radius:10px;';
     bf.textContent = yaOn ? 'LinFree: ON' : 'LinFree';
     bf.onclick = () => {
       const activo = Date.now() < parseInt(localStorage.getItem('lin_free_expira') || '0', 10);
@@ -90,7 +119,7 @@ window.addEventListener('DOMContentLoaded', () => {
         window.setEstadoLin('Contigo • Eco Activo');
       }
     };
-    barra.prepend(bf);
+    panelMenu.appendChild(bf);
   }
 
   window.enviar = async () => {
@@ -102,7 +131,8 @@ window.addEventListener('DOMContentLoaded', () => {
     inp.value = '';
     const dU = document.createElement('div');
     dU.className = 'msg user';
-    dU.textContent = 'Tú: ' + q;
+    dU.style.cssText = 'align-self:flex-end;margin-left:auto;text-align:right;';
+    dU.textContent = q;
     chat.appendChild(dU);
     chat.scrollTop = chat.scrollHeight;
 
@@ -122,7 +152,7 @@ window.addEventListener('DOMContentLoaded', () => {
     try {
       const h1 = 'https://generativelanguage.';
       const h2 = 'googleapis' + '.com/v1beta/models/';
-      const h3 = 'gemini-2.5-flash:generateContent?key=';
+      const h3 = 'gemini-3.5-flash-lite:generateContent?key=';
       const res = await fetch(h1 + h2 + h3 + encodeURIComponent(apiKey), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
