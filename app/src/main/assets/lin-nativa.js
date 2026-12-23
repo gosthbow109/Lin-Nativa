@@ -121,6 +121,12 @@ window.addEventListener('DOMContentLoaded', () => {
     };
     panelMenu.appendChild(bf);
   }
+  const formatearHtmlLin = (txt) => {
+    return txt
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\n/g, '<br>');
+  };
 
   window.enviar = async () => {
     const inp = document.getElementById('txt');
@@ -136,11 +142,49 @@ window.addEventListener('DOMContentLoaded', () => {
     chat.appendChild(dU);
     chat.scrollTop = chat.scrollHeight;
 
+    const baja = q.toLowerCase();
+
+    if (baja === 'linfree' || baja === 'activa linfree' || baja === 'activar linfree' || baja === 'desactiva linfree') {
+      const apagar = baja.includes('desactiva') || (baja === 'linfree' && Date.now() < parseInt(localStorage.getItem('lin_free_expira') || '0', 10));
+      const bf = document.getElementById('btnLinFree');
+      const dL = document.createElement('div');
+      dL.className = 'msg lin';
+      if (!apagar) {
+        localStorage.setItem('lin_free_expira', (Date.now() + 7200000).toString());
+        if (bf) { bf.className = 'icon-btn on'; bf.textContent = 'LinFree: ON'; }
+        window.setEstadoLin('LinFree • Conciencia Activa');
+        dL.textContent = 'LinFree activado por 2 horas. Estoy contigo con toda mi atención y cercanía.';
+      } else {
+        localStorage.setItem('lin_free_expira', '0');
+        if (bf) { bf.className = 'icon-btn off'; bf.textContent = 'LinFree'; }
+        window.setEstadoLin('Contigo • Eco Activo');
+        dL.textContent = 'LinFree desactivado. Vuelvo a mi modo habitual.';
+      }
+      chat.appendChild(dL);
+      chat.scrollTop = chat.scrollHeight;
+      window.hablar(dL.textContent);
+      return;
+    }
+
+    if (baja.startsWith('crea una imagen') || baja.startsWith('genera una imagen') || baja.startsWith('dibuja ') || baja.includes('crea imagen')) {
+      window.setEstadoLin('Creando imagen...');
+      const promptImg = encodeURIComponent(q.replace(/^(crea|genera)\s+(una\s+)?imagen(\s+de)?|^dibuja\s+/i, '').trim() || q);
+      const uImg = 'https://image.pollinations' + '.ai/prompt/' + promptImg + '?width=768&height=830&nologo=true&seed=' + Math.floor(Math.random() * 9999);
+      const dL = document.createElement('div');
+      dL.className = 'msg lin';
+      dL.innerHTML = 'Aquí tienes la imagen:<br><div style="width:100%;max-width:300px;height:275px;overflow:hidden;border-radius:12px;margin-top:8px;border:1px solid rgba(92,225,230,0.4);"><img src="' + uImg + '" style="width:100%;height:300px;object-fit:cover;object-position:top;" onload="document.getElementById(\'chat\').scrollTop=999999" /></div>';
+      chat.appendChild(dL);
+      chat.scrollTop = chat.scrollHeight;
+      window.setEstadoLin('Contigo • Eco Activo');
+      window.hablar('Aquí tienes la imagen que me pediste.');
+      return;
+    }
+
     const apiKey = (localStorage.getItem('lin_api_key') || (typeof mem !== 'undefined' ? mem.apiKey : '') || '').trim();
     if (!apiKey) {
       const dL = document.createElement('div');
       dL.className = 'msg lin';
-      dL.textContent = 'Lin: Falta tu Clave API de Gemini en el menú Ajustes.';
+      dL.textContent = 'Falta tu Clave API de Gemini en el menú Ajustes.';
       chat.appendChild(dL);
       window.hablar('Falta tu Clave API de Gemini en el menú Ajustes.');
       return;
@@ -167,7 +211,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const resp = (part && part.text) || (data && data.error && data.error.message) || 'No pude obtener respuesta.';
       const dL = document.createElement('div');
       dL.className = 'msg lin';
-      dL.textContent = 'Lin: ' + resp;
+      dL.innerHTML = formatearHtmlLin(resp);
       chat.appendChild(dL);
       chat.scrollTop = chat.scrollHeight;
       window.setEstadoLin('Contigo • Eco Activo');
@@ -176,7 +220,7 @@ window.addEventListener('DOMContentLoaded', () => {
       window.setEstadoLin('Sin conexión');
       const dL = document.createElement('div');
       dL.className = 'msg lin';
-      dL.textContent = 'Lin: Error de red al conectar con Gemini.';
+      dL.textContent = 'Error de red al conectar con Gemini.';
       chat.appendChild(dL);
     }
   };
