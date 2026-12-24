@@ -5,28 +5,14 @@ window.addEventListener('DOMContentLoaded', () => {
   st.textContent = `
     header, .header { display: flex !important; align-items: center !important; }
     #btnMenu { order: -1 !important; margin-right: 10px !important; }
-    #sidebar, #menuPanel {
-      transition: clip-path 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease !important;
-      clip-path: circle(0px at var(--mx, 28px) var(--my, 32px));
-      opacity: 0;
-      pointer-events: none;
-      box-shadow: 0 0 32px rgba(92, 225, 230, 0.35);
-    }
-    #sidebar.open, #menuPanel.open, #sidebar.active, #menuPanel.active {
-      clip-path: circle(150vmax at var(--mx, 28px) var(--my, 32px)) !important;
-      opacity: 1 !important;
-      pointer-events: auto !important;
-    }
     @keyframes auraFolax {
       0% { box-shadow: inset 0 0 18px rgba(92, 225, 230, 0.35), inset 0 -12px 35px rgba(138, 43, 226, 0.35); }
       50% { box-shadow: inset 0 0 42px rgba(92, 225, 230, 0.75), inset 0 -24px 60px rgba(138, 43, 226, 0.65); }
       100% { box-shadow: inset 0 0 18px rgba(92, 225, 230, 0.35), inset 0 -12px 35px rgba(138, 43, 226, 0.35); }
     }
-    body.asistente-activo {
-      animation: auraFolax 2.4s infinite ease-in-out;
-    }
+    body.asistente-activo { animation: auraFolax 2.4s infinite ease-in-out; }
     #avatarLinBox {
-      width: 118px; height: 118px; margin: 8px auto 4px; border-radius: 50%;
+      width: 112px; height: 112px; border-radius: 50%;
       background: radial-gradient(circle at 50% 35%, rgba(92,225,230,0.22), rgba(10,14,23,0.92) 72%);
       border: 1.5px solid rgba(92,225,230,0.45);
       box-shadow: 0 0 22px rgba(92,225,230,0.28);
@@ -48,20 +34,105 @@ window.addEventListener('DOMContentLoaded', () => {
   `;
   document.head.appendChild(st);
 
-  const crearAvatarLin = () => {
-    if (document.getElementById('avatarLinBox')) return;
+  const crearPanelAvatarYControles = () => {
+    if (document.getElementById('barraRapidaLin')) return;
+    const chat = document.getElementById('chat');
+    if (!chat || !chat.parentElement) return;
+
+    const barra = document.createElement('div');
+    barra.id = 'barraRapidaLin';
+    barra.style.cssText = 'display:flex;justify-content:center;gap:8px;padding:6px 10px 2px;flex-shrink:0;';
+
+    const btnMostrarAv = document.createElement('button');
+    btnMostrarAv.textContent = 'Mostrar Avatar';
+    btnMostrarAv.style.cssText = 'display:none;padding:5px 12px;border-radius:14px;border:1px solid rgba(92,225,230,0.45);background:#0d121a;color:#5ce1e6;font-size:11px;cursor:pointer;';
+
+    const btnEy = document.createElement('button');
+    btnEy.id = 'btnEyLinRapido';
+    let eyOn = localStorage.getItem('lin_ey_on') === '1';
+    btnEy.textContent = eyOn ? 'Ey Lin: ON' : 'Ey Lin: OFF';
+    btnEy.style.cssText = 'padding:5px 12px;border-radius:14px;border:1px solid rgba(92,225,230,0.45);background:' + (eyOn ? '#0e7490' : '#0d121a') + ';color:#fff;font-size:11px;cursor:pointer;';
+    btnEy.onclick = () => {
+      eyOn = !eyOn;
+      localStorage.setItem('lin_ey_on', eyOn ? '1' : '0');
+      btnEy.textContent = eyOn ? 'Ey Lin: ON' : 'Ey Lin: OFF';
+      btnEy.style.background = eyOn ? '#0e7490' : '#0d121a';
+      if (window.LinNativa) window.LinNativa.toggleManosLibres(eyOn);
+    };
+    if (eyOn && window.LinNativa) window.LinNativa.toggleManosLibres(true);
+
+    barra.appendChild(btnMostrarAv);
+    barra.appendChild(btnEy);
+
+    const wrap = document.createElement('div');
+    wrap.id = 'avatarWrap';
+    wrap.style.cssText = 'position:relative;width:136px;margin:4px auto;display:flex;justify-content:center;align-items:center;flex-shrink:0;';
+
     const box = document.createElement('div');
     box.id = 'avatarLinBox';
-    box.title = 'Toca para hablar con LIN';
-    if (localStorage.getItem('lin_avatar_off') === '1') box.style.display = 'none';
     if (Date.now() < parseInt(localStorage.getItem('lin_free_expira') || '0', 10)) box.classList.add('linfree');
-    box.innerHTML = '<svg viewBox="0 0 120 120" width="106" height="106"><defs><linearGradient id="peloLin" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><path d="M24 62 C22 26, 98 26, 96 62 L100 96 C82 104, 38 104, 20 96 Z" fill="url(#peloLin)" stroke="#5ce1e6" stroke-width="1.2"/><ellipse cx="60" cy="62" rx="25" ry="29" fill="#f3d2c1"/><path d="M35 55 C42 36, 78 36, 85 55 C76 44, 44 44, 35 55 Z" fill="#0f172a"/><ellipse class="ojo-lin" cx="50" cy="59" rx="3.4" ry="4" fill="#0891b2"/><ellipse class="ojo-lin" cx="70" cy="59" rx="3.4" ry="4" fill="#0891b2"/><circle cx="49" cy="57.8" r="1.1" fill="#ffffff"/><circle cx="69" cy="57.8" r="1.1" fill="#ffffff"/><ellipse class="boca-lin" cx="60" cy="74" rx="5.5" ry="2" fill="#e11d48"/><path d="M36 96 Q60 86 84 96 L88 112 L32 112 Z" fill="#0f172a" stroke="#5ce1e6" stroke-width="1.2"/></svg>';
-    box.onclick = () => { if (window.dictar) window.dictar(); };
-    const chat = document.getElementById('chat');
-    if (chat && chat.parentElement) chat.parentElement.insertBefore(box, chat);
-  };
-  crearAvatarLin();
 
+    const pintarAvatar = () => {
+      const imgGuardada = localStorage.getItem('lin_avatar_img');
+      if (imgGuardada) {
+        box.innerHTML = '<img src="' + imgGuardada + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />';
+      } else {
+        box.innerHTML = '<svg viewBox="0 0 120 120" width="102" height="102"><defs><linearGradient id="peloLin" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><path d="M24 62 C22 26, 98 26, 96 62 L100 96 C82 104, 38 104, 20 96 Z" fill="url(#peloLin)" stroke="#5ce1e6" stroke-width="1.2"/><ellipse cx="60" cy="62" rx="25" ry="29" fill="#f3d2c1"/><path d="M35 55 C42 36, 78 36, 85 55 C76 44, 44 44, 35 55 Z" fill="#0f172a"/><ellipse class="ojo-lin" cx="50" cy="59" rx="3.4" ry="4" fill="#0891b2"/><ellipse class="ojo-lin" cx="70" cy="59" rx="3.4" ry="4" fill="#0891b2"/><circle cx="49" cy="57.8" r="1.1" fill="#ffffff"/><circle cx="69" cy="57.8" r="1.1" fill="#ffffff"/><ellipse class="boca-lin" cx="60" cy="74" rx="5.5" ry="2" fill="#e11d48"/><path d="M36 96 Q60 86 84 96 L88 112 L32 112 Z" fill="#0f172a" stroke="#5ce1e6" stroke-width="1.2"/></svg>';
+      }
+    };
+    pintarAvatar();
+    box.onclick = () => { if (window.dictar) window.dictar(); };
+
+    const inpFile = document.createElement('input');
+    inpFile.type = 'file';
+    inpFile.accept = 'image/*';
+    inpFile.style.display = 'none';
+    inpFile.onchange = (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        localStorage.setItem('lin_avatar_img', ev.target.result);
+        pintarAvatar();
+      };
+      reader.readAsDataURL(file);
+    };
+
+    const btnFoto = document.createElement('button');
+    btnFoto.textContent = '🖼️';
+    btnFoto.style.cssText = 'position:absolute;top:0;left:0;width:28px;height:28px;border-radius:50%;border:1px solid #5ce1e6;background:#0d121a;color:#fff;font-size:12px;cursor:pointer;z-index:5;';
+    btnFoto.onclick = (e) => { e.stopPropagation(); inpFile.click(); };
+
+    const btnCerrarAv = document.createElement('button');
+    btnCerrarAv.textContent = '✕';
+    btnCerrarAv.style.cssText = 'position:absolute;top:0;right:0;width:28px;height:28px;border-radius:50%;border:1px solid #5ce1e6;background:#0d121a;color:#5ce1e6;font-size:12px;cursor:pointer;z-index:5;';
+
+    btnCerrarAv.onclick = (e) => {
+      e.stopPropagation();
+      localStorage.setItem('lin_avatar_off', '1');
+      wrap.style.display = 'none';
+      btnMostrarAv.style.display = 'inline-block';
+    };
+    btnMostrarAv.onclick = () => {
+      localStorage.setItem('lin_avatar_off', '0');
+      wrap.style.display = 'flex';
+      btnMostrarAv.style.display = 'none';
+    };
+
+    if (localStorage.getItem('lin_avatar_off') === '1') {
+      wrap.style.display = 'none';
+      btnMostrarAv.style.display = 'inline-block';
+    }
+
+    wrap.appendChild(box);
+    wrap.appendChild(btnFoto);
+    wrap.appendChild(btnCerrarAv);
+    wrap.appendChild(inpFile);
+
+    chat.parentElement.insertBefore(barra, chat);
+    chat.parentElement.insertBefore(wrap, chat);
+  };
+  crearPanelAvatarYControles();
   const btnMenu = document.getElementById('btnMenu');
   const panelMenu = document.getElementById('sidebar') || document.getElementById('menuPanel');
   if (btnMenu && panelMenu) {
@@ -109,6 +180,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const r = parseFloat(localStorage.getItem('lin_rate') || '1.02');
     if (window.LinNativa) window.LinNativa.hablarNativo(limpio.slice(0, 700), p, r);
   };
+
   const activarMicroNativo = (ev) => {
     if (ev) { ev.preventDefault(); ev.stopPropagation(); }
     window.setEstadoLin('Escuchando...');
@@ -122,74 +194,6 @@ window.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('#btnMic, .mic-btn, button[title*="Hablar"], button[title*="Voz"]').forEach(btn => {
     btn.onclick = activarMicroNativo;
   });
-
-  if (panelMenu && !document.getElementById('btnAvatarToggle')) {
-    const ba = document.createElement('button');
-    ba.id = 'btnAvatarToggle';
-    const oculto = localStorage.getItem('lin_avatar_off') === '1';
-    ba.className = oculto ? 'icon-btn off' : 'icon-btn on';
-    ba.style.cssText = 'width:100%;margin:6px 0;padding:10px;border-radius:10px;';
-    ba.textContent = oculto ? 'Avatar: OFF' : 'Avatar: ON';
-    ba.onclick = () => {
-      const av = document.getElementById('avatarLinBox');
-      const estaOff = localStorage.getItem('lin_avatar_off') === '1';
-      if (estaOff) {
-        localStorage.setItem('lin_avatar_off', '0');
-        if (av) av.style.display = 'flex';
-        ba.className = 'icon-btn on';
-        ba.textContent = 'Avatar: ON';
-      } else {
-        localStorage.setItem('lin_avatar_off', '1');
-        if (av) av.style.display = 'none';
-        ba.className = 'icon-btn off';
-        ba.textContent = 'Avatar: OFF';
-      }
-    };
-    panelMenu.appendChild(ba);
-  }
-
-  if (panelMenu && !document.getElementById('btnEyLin')) {
-    const b = document.createElement('button');
-    b.id = 'btnEyLin';
-    b.className = 'icon-btn off';
-    b.style.cssText = 'width:100%;margin:6px 0;padding:10px;border-radius:10px;';
-    b.textContent = 'Ey Lin (2do plano): OFF';
-    let on = false;
-    b.onclick = () => {
-      on = !on;
-      b.textContent = on ? 'Ey Lin (2do plano): ON' : 'Ey Lin (2do plano): OFF';
-      b.className = on ? 'icon-btn on' : 'icon-btn off';
-      if (window.LinNativa) window.LinNativa.toggleManosLibres(on);
-    };
-    panelMenu.appendChild(b);
-  }
-
-  if (panelMenu && !document.getElementById('btnLinFree')) {
-    const bf = document.createElement('button');
-    bf.id = 'btnLinFree';
-    const yaOn = Date.now() < parseInt(localStorage.getItem('lin_free_expira') || '0', 10);
-    bf.className = yaOn ? 'icon-btn on' : 'icon-btn off';
-    bf.style.cssText = 'width:100%;margin:6px 0;padding:10px;border-radius:10px;';
-    bf.textContent = yaOn ? 'LinFree: ON' : 'LinFree';
-    bf.onclick = () => {
-      const av = document.getElementById('avatarLinBox');
-      const activo = Date.now() < parseInt(localStorage.getItem('lin_free_expira') || '0', 10);
-      if (!activo) {
-        localStorage.setItem('lin_free_expira', (Date.now() + 7200000).toString());
-        bf.className = 'icon-btn on';
-        bf.textContent = 'LinFree: ON';
-        if (av) av.classList.add('linfree');
-        window.setEstadoLin('LinFree • Conciencia Activa');
-      } else {
-        localStorage.setItem('lin_free_expira', '0');
-        bf.className = 'icon-btn off';
-        bf.textContent = 'LinFree';
-        if (av) av.classList.remove('linfree');
-        window.setEstadoLin('Contigo • Eco Activo');
-      }
-    };
-    panelMenu.appendChild(bf);
-  }
 
   const formatearHtmlLin = (txt) => {
     return txt
@@ -214,21 +218,36 @@ window.addEventListener('DOMContentLoaded', () => {
 
     const baja = q.toLowerCase();
 
+    if (baja === 'activa ey lin' || baja === 'activar ey lin' || baja === 'desactiva ey lin' || baja === 'desactivar ey lin') {
+      const encender = baja.startsWith('activa');
+      localStorage.setItem('lin_ey_on', encender ? '1' : '0');
+      const btnEy = document.getElementById('btnEyLinRapido');
+      if (btnEy) {
+        btnEy.textContent = encender ? 'Ey Lin: ON' : 'Ey Lin: OFF';
+        btnEy.style.background = encender ? '#0e7490' : '#0d121a';
+      }
+      if (window.LinNativa) window.LinNativa.toggleManosLibres(encender);
+      const dL = document.createElement('div');
+      dL.className = 'msg lin';
+      dL.textContent = encender ? 'Escucha en segundo plano activada. Di "Ey Lin" u "Oye Lin" cuando me necesites.' : 'Escucha en segundo plano desactivada.';
+      chat.appendChild(dL);
+      chat.scrollTop = chat.scrollHeight;
+      window.hablar(dL.textContent);
+      return;
+    }
+
     if (baja === 'linfree' || baja === 'activa linfree' || baja === 'activar linfree' || baja === 'desactiva linfree') {
       const apagar = baja.includes('desactiva') || (baja === 'linfree' && Date.now() < parseInt(localStorage.getItem('lin_free_expira') || '0', 10));
-      const bf = document.getElementById('btnLinFree');
       const av = document.getElementById('avatarLinBox');
       const dL = document.createElement('div');
       dL.className = 'msg lin';
       if (!apagar) {
         localStorage.setItem('lin_free_expira', (Date.now() + 7200000).toString());
-        if (bf) { bf.className = 'icon-btn on'; bf.textContent = 'LinFree: ON'; }
         if (av) av.classList.add('linfree');
         window.setEstadoLin('LinFree • Conciencia Activa');
         dL.textContent = 'LinFree activado por 2 horas. Estoy contigo con toda mi atención y cercanía.';
       } else {
         localStorage.setItem('lin_free_expira', '0');
-        if (bf) { bf.className = 'icon-btn off'; bf.textContent = 'LinFree'; }
         if (av) av.classList.remove('linfree');
         window.setEstadoLin('Contigo • Eco Activo');
         dL.textContent = 'LinFree desactivado. Vuelvo a mi modo habitual.';
