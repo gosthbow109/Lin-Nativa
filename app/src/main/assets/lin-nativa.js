@@ -12,20 +12,64 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     body.asistente-activo { animation: auraFolax 2.4s infinite ease-in-out; }
     #avatarLinBox {
-      width: 112px; height: 112px; border-radius: 50%;
+      width: 116px; height: 116px; border-radius: 50%;
       background: radial-gradient(circle at 50% 35%, rgba(92,225,230,0.22), rgba(10,14,23,0.92) 72%);
       border: 1.5px solid rgba(92,225,230,0.45);
       box-shadow: 0 0 22px rgba(92,225,230,0.28);
       display: flex; align-items: center; justify-content: center;
       position: relative; transition: all 0.35s ease; cursor: pointer; flex-shrink: 0;
+      overflow: hidden;
+    }
+    #avatarLinBox img {
+      width: 100%; height: 100%; object-fit: cover; border-radius: 50%;
+      transform-origin: center 75%;
+      animation: respirarLin 3.6s infinite ease-in-out;
+      transition: filter 0.3s ease;
     }
     #avatarLinBox.hablando {
-      box-shadow: 0 0 34px rgba(92,225,230,0.75), 0 0 60px rgba(138,43,226,0.45);
-      transform: scale(1.04);
+      box-shadow: 0 0 36px rgba(92,225,230,0.88), 0 0 65px rgba(138,43,226,0.55);
+      transform: scale(1.05);
+    }
+    #avatarLinBox.hablando img {
+      animation: hablarFotoLin 0.36s infinite ease-in-out !important;
+      filter: brightness(1.08) saturate(1.1);
+    }
+    #avatarLinBox.pensando {
+      border-color: rgba(168,85,247,0.8);
+      box-shadow: 0 0 30px rgba(168,85,247,0.6);
+    }
+    #avatarLinBox.pensando img {
+      animation: pensarFotoLin 1.8s infinite ease-in-out !important;
+      filter: brightness(0.95) contrast(1.06);
+    }
+    #avatarLinBox.feliz {
+      border-color: rgba(255,215,100,0.85);
+      box-shadow: 0 0 34px rgba(255,200,90,0.7);
+    }
+    #avatarLinBox.feliz img {
+      animation: felizFotoLin 0.6s ease-in-out 2 !important;
+      filter: brightness(1.14) saturate(1.18);
     }
     #avatarLinBox.linfree {
       border-color: rgba(255,215,100,0.65);
       box-shadow: 0 0 28px rgba(255,200,90,0.45);
+    }
+    @keyframes respirarLin {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-2.5px) scale(1.025); }
+    }
+    @keyframes hablarFotoLin {
+      0%, 100% { transform: translateY(0px) rotate(0deg) scale(1.02); }
+      25% { transform: translateY(-3px) rotate(-1.5deg) scale(1.045); }
+      75% { transform: translateY(-2px) rotate(1.5deg) scale(1.04); }
+    }
+    @keyframes pensarFotoLin {
+      0%, 100% { transform: rotate(0deg) scale(1.01); }
+      50% { transform: rotate(-3.2deg) translateX(-2px) scale(1.03); }
+    }
+    @keyframes felizFotoLin {
+      0%, 100% { transform: translateY(0px) scale(1.02); }
+      40% { transform: translateY(-6px) scale(1.07); }
     }
     @keyframes parpadeoLin { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
     @keyframes hablarBoca { 0%, 100% { ry: 2; } 50% { ry: 6.5; } }
@@ -33,6 +77,31 @@ window.addEventListener('DOMContentLoaded', () => {
     #avatarLinBox.hablando .boca-lin { animation: hablarBoca 0.24s infinite ease-in-out; }
   `;
   document.head.appendChild(st);
+
+  window.pintarAvatarLin = (modoExpresion = 'reposo') => {
+    const box = document.getElementById('avatarLinBox');
+    if (!box) return;
+    const imgReposo = localStorage.getItem('lin_avatar_img');
+    const imgHabla = localStorage.getItem('lin_avatar_img_habla');
+    const srcUsar = (modoExpresion === 'hablando' && imgHabla) ? imgHabla : imgReposo;
+    if (srcUsar) {
+      if (box.dataset.curSrc !== srcUsar) {
+        box.dataset.curSrc = srcUsar;
+        box.innerHTML = '<img src="' + srcUsar + '" />';
+      }
+    } else if (!box.querySelector('svg')) {
+      box.dataset.curSrc = 'svg';
+      box.innerHTML = '<svg viewBox="0 0 120 120" width="102" height="102"><defs><linearGradient id="peloLin" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><path d="M24 62 C22 26, 98 26, 96 62 L100 96 C82 104, 38 104, 20 96 Z" fill="url(#peloLin)" stroke="#5ce1e6" stroke-width="1.2"/><ellipse cx="60" cy="62" rx="25" ry="29" fill="#f3d2c1"/><path d="M35 55 C42 36, 78 36, 85 55 C76 44, 44 44, 35 55 Z" fill="#0f172a"/><ellipse class="ojo-lin" cx="50" cy="59" rx="3.4" ry="4" fill="#0891b2"/><ellipse class="ojo-lin" cx="70" cy="59" rx="3.4" ry="4" fill="#0891b2"/><circle cx="49" cy="57.8" r="1.1" fill="#ffffff"/><circle cx="69" cy="57.8" r="1.1" fill="#ffffff"/><ellipse class="boca-lin" cx="60" cy="74" rx="5.5" ry="2" fill="#e11d48"/><path d="M36 96 Q60 86 84 96 L88 112 L32 112 Z" fill="#0f172a" stroke="#5ce1e6" stroke-width="1.2"/></svg>';
+    }
+  };
+
+  window.aplicarEmocionAvatar = (emocion) => {
+    const av = document.getElementById('avatarLinBox');
+    if (!av) return;
+    av.classList.remove('hablando', 'pensando', 'feliz');
+    if (emocion) av.classList.add(emocion);
+    window.pintarAvatarLin(emocion || 'reposo');
+  };
 
   const crearPanelAvatarYControles = () => {
     if (document.getElementById('barraRapidaLin')) return;
@@ -66,23 +135,14 @@ window.addEventListener('DOMContentLoaded', () => {
 
     const wrap = document.createElement('div');
     wrap.id = 'avatarWrap';
-    wrap.style.cssText = 'position:relative;width:136px;margin:4px auto;display:flex;justify-content:center;align-items:center;flex-shrink:0;';
+    wrap.style.cssText = 'position:relative;width:146px;margin:4px auto;display:flex;justify-content:center;align-items:center;flex-shrink:0;';
 
     const box = document.createElement('div');
     box.id = 'avatarLinBox';
     if (Date.now() < parseInt(localStorage.getItem('lin_free_expira') || '0', 10)) box.classList.add('linfree');
-
-    const pintarAvatar = () => {
-      const imgGuardada = localStorage.getItem('lin_avatar_img');
-      if (imgGuardada) {
-        box.innerHTML = '<img src="' + imgGuardada + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />';
-      } else {
-        box.innerHTML = '<svg viewBox="0 0 120 120" width="102" height="102"><defs><linearGradient id="peloLin" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><path d="M24 62 C22 26, 98 26, 96 62 L100 96 C82 104, 38 104, 20 96 Z" fill="url(#peloLin)" stroke="#5ce1e6" stroke-width="1.2"/><ellipse cx="60" cy="62" rx="25" ry="29" fill="#f3d2c1"/><path d="M35 55 C42 36, 78 36, 85 55 C76 44, 44 44, 35 55 Z" fill="#0f172a"/><ellipse class="ojo-lin" cx="50" cy="59" rx="3.4" ry="4" fill="#0891b2"/><ellipse class="ojo-lin" cx="70" cy="59" rx="3.4" ry="4" fill="#0891b2"/><circle cx="49" cy="57.8" r="1.1" fill="#ffffff"/><circle cx="69" cy="57.8" r="1.1" fill="#ffffff"/><ellipse class="boca-lin" cx="60" cy="74" rx="5.5" ry="2" fill="#e11d48"/><path d="M36 96 Q60 86 84 96 L88 112 L32 112 Z" fill="#0f172a" stroke="#5ce1e6" stroke-width="1.2"/></svg>';
-      }
-    };
-    pintarAvatar();
     box.onclick = () => { if (window.dictar) window.dictar(); };
 
+    let slotDestino = 'lin_avatar_img';
     const inpFile = document.createElement('input');
     inpFile.type = 'file';
     inpFile.accept = 'image/*';
@@ -92,22 +152,30 @@ window.addEventListener('DOMContentLoaded', () => {
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (ev) => {
-        localStorage.setItem('lin_avatar_img', ev.target.result);
-        pintarAvatar();
+        localStorage.setItem(slotDestino, ev.target.result);
+        box.dataset.curSrc = '';
+        window.pintarAvatarLin('reposo');
       };
       reader.readAsDataURL(file);
     };
 
     const btnFoto = document.createElement('button');
     btnFoto.textContent = '🖼️';
+    btnFoto.title = 'Foto principal';
     btnFoto.style.cssText = 'position:absolute;top:0;left:0;width:28px;height:28px;border-radius:50%;border:1px solid #5ce1e6;background:#0d121a;color:#fff;font-size:12px;cursor:pointer;z-index:5;';
-    btnFoto.onclick = (e) => { e.stopPropagation(); inpFile.click(); };
+    btnFoto.onclick = (e) => { e.stopPropagation(); slotDestino = 'lin_avatar_img'; inpFile.click(); };
+
+    const btnFotoHabla = document.createElement('button');
+    btnFotoHabla.textContent = '💬';
+    btnFotoHabla.title = 'Foto hablando (opcional)';
+    btnFotoHabla.style.cssText = 'position:absolute;bottom:0;left:0;width:28px;height:28px;border-radius:50%;border:1px solid #5ce1e6;background:#0d121a;color:#fff;font-size:11px;cursor:pointer;z-index:5;';
+    btnFotoHabla.onclick = (e) => { e.stopPropagation(); slotDestino = 'lin_avatar_img_habla'; inpFile.click(); };
 
     const btnCerrarAv = document.createElement('button');
     btnCerrarAv.textContent = '✕';
     btnCerrarAv.style.cssText = 'position:absolute;top:0;right:0;width:28px;height:28px;border-radius:50%;border:1px solid #5ce1e6;background:#0d121a;color:#5ce1e6;font-size:12px;cursor:pointer;z-index:5;';
 
-    btnCerrarAv.onclick = (e) => {
+        btnCerrarAv.onclick = (e) => {
       e.stopPropagation();
       localStorage.setItem('lin_avatar_off', '1');
       wrap.style.display = 'none';
@@ -126,11 +194,13 @@ window.addEventListener('DOMContentLoaded', () => {
 
     wrap.appendChild(box);
     wrap.appendChild(btnFoto);
+    wrap.appendChild(btnFotoHabla);
     wrap.appendChild(btnCerrarAv);
     wrap.appendChild(inpFile);
 
     chat.parentElement.insertBefore(barra, chat);
     chat.parentElement.insertBefore(wrap, chat);
+    window.pintarAvatarLin('reposo');
   };
   crearPanelAvatarYControles();
   const btnMenu = document.getElementById('btnMenu');
@@ -154,6 +224,11 @@ window.addEventListener('DOMContentLoaded', () => {
     const e = document.getElementById('estado');
     if (e) e.textContent = t;
     window.activarAuraAsistente(t.includes('Escuchando'));
+    if (t.includes('Pensando') || t.includes('Creando')) {
+      window.aplicarEmocionAvatar('pensando');
+    } else if (t.includes('Contigo') || t.includes('LinFree')) {
+      window.aplicarEmocionAvatar('reposo');
+    }
   };
 
   window.recibirVozLin = (t) => {
@@ -169,13 +244,10 @@ window.addEventListener('DOMContentLoaded', () => {
     if (typeof vozOn !== 'undefined' && !vozOn) return;
     const limpio = texto.replace(/<[^>]*>/g, '').replace(/[*#]/g, '').trim();
     if (!limpio) return;
-    const av = document.getElementById('avatarLinBox');
-    if (av) {
-      av.classList.add('hablando');
-      clearTimeout(timerBoca);
-      const ms = Math.min(Math.max(limpio.length * 55, 1600), 18000);
-      timerBoca = setTimeout(() => av.classList.remove('hablando'), ms);
-    }
+    window.aplicarEmocionAvatar('hablando');
+    clearTimeout(timerBoca);
+    const ms = Math.min(Math.max(limpio.length * 55, 1600), 18000);
+    timerBoca = setTimeout(() => window.aplicarEmocionAvatar('reposo'), ms);
     const p = parseFloat(localStorage.getItem('lin_pitch') || '1.08');
     const r = parseFloat(localStorage.getItem('lin_rate') || '1.02');
     if (window.LinNativa) window.LinNativa.hablarNativo(limpio.slice(0, 700), p, r);
