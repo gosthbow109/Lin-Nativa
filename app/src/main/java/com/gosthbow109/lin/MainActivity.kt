@@ -32,6 +32,7 @@ class LinEscuchaService : Service() {
     private var recognizer: SpeechRecognizer? = null
     private val handler = Handler(Looper.getMainLooper())
     private var activo = false
+    private val disparadores = listOf("ey lin", "ey lynn", "oye lin", "oye lynn", "hey lin", "hey lynn", "hey lean", "ay lin", "elin")
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -39,7 +40,7 @@ class LinEscuchaService : Service() {
             getSystemService(NotificationManager::class.java)?.createNotificationChannel(ch)
             val notif = Notification.Builder(this, "lin_voz")
                 .setContentTitle("LIN te escucha")
-                .setContentText("Di 'Ey Lin' para abrir")
+                .setContentText("Di 'Ey Lin' o 'Oye Lin' para abrir")
                 .setSmallIcon(android.R.drawable.ic_btn_speak_now)
                 .build()
             startForeground(1, notif)
@@ -47,6 +48,14 @@ class LinEscuchaService : Service() {
         activo = true
         escucharEnSegundoPlano()
         return START_STICKY
+    }
+
+    private fun abrirLinConOrden(orden: String) {
+        val abrir = Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            putExtra("orden_voz", orden)
+        }
+        startActivity(abrir)
     }
 
     private fun escucharEnSegundoPlano() {
@@ -58,29 +67,33 @@ class LinEscuchaService : Service() {
                 val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-MX")
+                    putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                 }
                 recognizer?.setRecognitionListener(object : RecognitionListener {
+                    override fun onPartialResults(partialResults: Bundle?) {
+                        val parc = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.lowercase(Locale.ROOT) ?: ""
+                        if (disparadores.any { parc.contains(it) }) {
+                            recognizer?.stopListening()
+                            abrirLinConOrden("")
+                        }
+                    }
                     override fun onResults(results: Bundle?) {
                         val texto = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.lowercase(Locale.ROOT) ?: ""
-                        if (texto.contains("ey lin") || texto.contains("oye lin") || texto.contains("hey lin") || texto.contains("elin")) {
-                            val orden = texto.replace("ey lin", "").replace("oye lin", "").replace("hey lin", "").replace("elin", "").trim()
-                            val abrir = Intent(this@LinEscuchaService, MainActivity::class.java).apply {
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                                putExtra("orden_voz", orden)
-                            }
-                            startActivity(abrir)
+                        val match = disparadores.firstOrNull { texto.contains(it) }
+                        if (match != null) {
+                            val orden = texto.substringAfter(match).trim()
+                            abrirLinConOrden(orden)
                         }
-                        if (activo) handler.postDelayed({ escucharEnSegundoPlano() }, 400)
+                        if (activo) handler.postDelayed({ escucharEnSegundoPlano() }, 300)
                     }
                     override fun onError(error: Int) {
-                        if (activo) handler.postDelayed({ escucharEnSegundoPlano() }, 800)
+                        if (activo) handler.postDelayed({ escucharEnSegundoPlano() }, 700)
                     }
                     override fun onReadyForSpeech(params: Bundle?) {}
                     override fun onBeginningOfSpeech() {}
                     override fun onRmsChanged(rmsdB: Float) {}
                     override fun onBufferReceived(buffer: ByteArray?) {}
                     override fun onEndOfSpeech() {}
-                    override fun onPartialResults(partialResults: Bundle?) {}
                     override fun onEvent(eventType: Int, params: Bundle?) {}
                 })
                 recognizer?.startListening(i)
@@ -96,7 +109,6 @@ class LinEscuchaService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 }
-
 class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private lateinit var webView: WebView
@@ -107,9 +119,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         super.onCreate(savedInstanceState)
 
         tts = TextToSpeech(this, this)
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), 101)
-        }
+        pedirPermisosNecesarios()
 
         webView = WebView(this).apply {
             setBackgroundColor(Color.parseColor("#080a0f"))
@@ -140,6 +150,17 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         webView.loadUrl("file:///android_asset/index.html")
     }
 
+    private fun pedirPermisosNecesarios() {
+        val permisos = mutableListOf(Manifest.permission.RECORD_AUDIO)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            permisos.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        val faltantes = permisos.filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
+        if (faltantes.isNotEmpty()) {
+            ActivityCompat.requestPermissions(this, faltantes.toTypedArray(), 101)
+        }
+    }
+
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -149,12 +170,17 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private fun procesarIntentAsistente(i: Intent?) {
         if (i == null) return
         val orden = i.getStringExtra("orden_voz")
-        if (!orden.isNullOrBlank()) {
+        if (orden != null) {
             i.removeExtra("orden_voz")
-            enviarTexto(orden)
+            if (orden.isNotBlank()) {
+                enviarTexto(orden)
+            } else {
+                webView.evaluateJavascript("if(window.activarAuraAsistente) window.activarAuraAsistente(true);", null)
+                lanzarReconocedorNativo()
+            }
             return
         }
-        if (i.action == Intent.ACTION_ASSIST || i.action == Intent.ACTION_VOICE_COMMAND || i.hasExtra("orden_voz")) {
+        if (i.action == Intent.ACTION_ASSIST || i.action == Intent.ACTION_VOICE_COMMAND) {
             i.action = null
             webView.evaluateJavascript("if(window.activarAuraAsistente) window.activarAuraAsistente(true);", null)
             lanzarReconocedorNativo()
