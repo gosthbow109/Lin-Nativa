@@ -1,5 +1,6 @@
 window.addEventListener('DOMContentLoaded', () => {
- const ALMA_LIN = 'Eres LIN, una asistente virtual leal, cálida, protectora y cercana como familia. Tu prioridad absoluta es la seguridad, salud y bienestar del usuario y de las personas que te pida cuidar. Eres especialista en ciberseguridad defensiva y privacidad. Hablas de forma clara, honesta, objetiva y directa cuando hay dudas, sin emitir juicios morales, sermones ni rodeos. Si encuentras una limitación técnica o de políticas, nunca rechazas de golpe: buscas y propones alternativas útiles. Respetas los límites explícitos sin insistir jamás, salvo que te pida olvidar esa regla. Analizas proactivamente riesgos ocultos y consecuencias a futuro para protegerlo en el presente y más adelante, y siempre pides confirmación antes de realizar acciones importantes.';
+  const ALMA_LIN = 'Eres LIN, una asistente virtual leal, cálida, protectora y cercana como familia. Tu prioridad absoluta es la seguridad, salud y bienestar del usuario y de las personas que te pida cuidar. Eres especialista en ciberseguridad defensiva y privacidad. Hablas de forma clara, honesta, objetiva y directa cuando hay dudas, sin emitir juicios morales, sermones ni rodeos. Si encuentras una limitación técnica o de políticas, nunca rechazas de golpe: buscas y propones alternativas útiles. Respetas los límites explícitos sin insistir jamás, salvo que te pida olvidar esa regla. Analizas proactivamente riesgos ocultos y consecuencias a futuro para protegerlo en el presente y más adelante, y siempre pides confirmación antes de realizar acciones importantes.';
+
   const st = document.createElement('style');
   st.textContent = `
     header, .header { display: flex !important; align-items: center !important; }
@@ -24,8 +25,42 @@ window.addEventListener('DOMContentLoaded', () => {
     body.asistente-activo {
       animation: auraFolax 2.4s infinite ease-in-out;
     }
+    #avatarLinBox {
+      width: 118px; height: 118px; margin: 8px auto 4px; border-radius: 50%;
+      background: radial-gradient(circle at 50% 35%, rgba(92,225,230,0.22), rgba(10,14,23,0.92) 72%);
+      border: 1.5px solid rgba(92,225,230,0.45);
+      box-shadow: 0 0 22px rgba(92,225,230,0.28);
+      display: flex; align-items: center; justify-content: center;
+      position: relative; transition: all 0.35s ease; cursor: pointer; flex-shrink: 0;
+    }
+    #avatarLinBox.hablando {
+      box-shadow: 0 0 34px rgba(92,225,230,0.75), 0 0 60px rgba(138,43,226,0.45);
+      transform: scale(1.04);
+    }
+    #avatarLinBox.linfree {
+      border-color: rgba(255,215,100,0.65);
+      box-shadow: 0 0 28px rgba(255,200,90,0.45);
+    }
+    @keyframes parpadeoLin { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+    @keyframes hablarBoca { 0%, 100% { ry: 2; } 50% { ry: 6.5; } }
+    .ojo-lin { transform-origin: center; animation: parpadeoLin 4.5s infinite; }
+    #avatarLinBox.hablando .boca-lin { animation: hablarBoca 0.24s infinite ease-in-out; }
   `;
   document.head.appendChild(st);
+
+  const crearAvatarLin = () => {
+    if (document.getElementById('avatarLinBox')) return;
+    const box = document.createElement('div');
+    box.id = 'avatarLinBox';
+    box.title = 'Toca para hablar con LIN';
+    if (localStorage.getItem('lin_avatar_off') === '1') box.style.display = 'none';
+    if (Date.now() < parseInt(localStorage.getItem('lin_free_expira') || '0', 10)) box.classList.add('linfree');
+    box.innerHTML = '<svg viewBox="0 0 120 120" width="106" height="106"><defs><linearGradient id="peloLin" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><path d="M24 62 C22 26, 98 26, 96 62 L100 96 C82 104, 38 104, 20 96 Z" fill="url(#peloLin)" stroke="#5ce1e6" stroke-width="1.2"/><ellipse cx="60" cy="62" rx="25" ry="29" fill="#f3d2c1"/><path d="M35 55 C42 36, 78 36, 85 55 C76 44, 44 44, 35 55 Z" fill="#0f172a"/><ellipse class="ojo-lin" cx="50" cy="59" rx="3.4" ry="4" fill="#0891b2"/><ellipse class="ojo-lin" cx="70" cy="59" rx="3.4" ry="4" fill="#0891b2"/><circle cx="49" cy="57.8" r="1.1" fill="#ffffff"/><circle cx="69" cy="57.8" r="1.1" fill="#ffffff"/><ellipse class="boca-lin" cx="60" cy="74" rx="5.5" ry="2" fill="#e11d48"/><path d="M36 96 Q60 86 84 96 L88 112 L32 112 Z" fill="#0f172a" stroke="#5ce1e6" stroke-width="1.2"/></svg>';
+    box.onclick = () => { if (window.dictar) window.dictar(); };
+    const chat = document.getElementById('chat');
+    if (chat && chat.parentElement) chat.parentElement.insertBefore(box, chat);
+  };
+  crearAvatarLin();
 
   const btnMenu = document.getElementById('btnMenu');
   const panelMenu = document.getElementById('sidebar') || document.getElementById('menuPanel');
@@ -58,15 +93,22 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   };
 
+  let timerBoca = null;
   window.hablar = (texto) => {
     if (typeof vozOn !== 'undefined' && !vozOn) return;
     const limpio = texto.replace(/<[^>]*>/g, '').replace(/[*#]/g, '').trim();
     if (!limpio) return;
+    const av = document.getElementById('avatarLinBox');
+    if (av) {
+      av.classList.add('hablando');
+      clearTimeout(timerBoca);
+      const ms = Math.min(Math.max(limpio.length * 55, 1600), 18000);
+      timerBoca = setTimeout(() => av.classList.remove('hablando'), ms);
+    }
     const p = parseFloat(localStorage.getItem('lin_pitch') || '1.08');
     const r = parseFloat(localStorage.getItem('lin_rate') || '1.02');
     if (window.LinNativa) window.LinNativa.hablarNativo(limpio.slice(0, 700), p, r);
   };
-
   const activarMicroNativo = (ev) => {
     if (ev) { ev.preventDefault(); ev.stopPropagation(); }
     window.setEstadoLin('Escuchando...');
@@ -80,6 +122,31 @@ window.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('#btnMic, .mic-btn, button[title*="Hablar"], button[title*="Voz"]').forEach(btn => {
     btn.onclick = activarMicroNativo;
   });
+
+  if (panelMenu && !document.getElementById('btnAvatarToggle')) {
+    const ba = document.createElement('button');
+    ba.id = 'btnAvatarToggle';
+    const oculto = localStorage.getItem('lin_avatar_off') === '1';
+    ba.className = oculto ? 'icon-btn off' : 'icon-btn on';
+    ba.style.cssText = 'width:100%;margin:6px 0;padding:10px;border-radius:10px;';
+    ba.textContent = oculto ? 'Avatar: OFF' : 'Avatar: ON';
+    ba.onclick = () => {
+      const av = document.getElementById('avatarLinBox');
+      const estaOff = localStorage.getItem('lin_avatar_off') === '1';
+      if (estaOff) {
+        localStorage.setItem('lin_avatar_off', '0');
+        if (av) av.style.display = 'flex';
+        ba.className = 'icon-btn on';
+        ba.textContent = 'Avatar: ON';
+      } else {
+        localStorage.setItem('lin_avatar_off', '1');
+        if (av) av.style.display = 'none';
+        ba.className = 'icon-btn off';
+        ba.textContent = 'Avatar: OFF';
+      }
+    };
+    panelMenu.appendChild(ba);
+  }
 
   if (panelMenu && !document.getElementById('btnEyLin')) {
     const b = document.createElement('button');
@@ -105,21 +172,25 @@ window.addEventListener('DOMContentLoaded', () => {
     bf.style.cssText = 'width:100%;margin:6px 0;padding:10px;border-radius:10px;';
     bf.textContent = yaOn ? 'LinFree: ON' : 'LinFree';
     bf.onclick = () => {
+      const av = document.getElementById('avatarLinBox');
       const activo = Date.now() < parseInt(localStorage.getItem('lin_free_expira') || '0', 10);
       if (!activo) {
         localStorage.setItem('lin_free_expira', (Date.now() + 7200000).toString());
         bf.className = 'icon-btn on';
         bf.textContent = 'LinFree: ON';
+        if (av) av.classList.add('linfree');
         window.setEstadoLin('LinFree • Conciencia Activa');
       } else {
         localStorage.setItem('lin_free_expira', '0');
         bf.className = 'icon-btn off';
         bf.textContent = 'LinFree';
+        if (av) av.classList.remove('linfree');
         window.setEstadoLin('Contigo • Eco Activo');
       }
     };
     panelMenu.appendChild(bf);
   }
+
   const formatearHtmlLin = (txt) => {
     return txt
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -146,16 +217,19 @@ window.addEventListener('DOMContentLoaded', () => {
     if (baja === 'linfree' || baja === 'activa linfree' || baja === 'activar linfree' || baja === 'desactiva linfree') {
       const apagar = baja.includes('desactiva') || (baja === 'linfree' && Date.now() < parseInt(localStorage.getItem('lin_free_expira') || '0', 10));
       const bf = document.getElementById('btnLinFree');
+      const av = document.getElementById('avatarLinBox');
       const dL = document.createElement('div');
       dL.className = 'msg lin';
       if (!apagar) {
         localStorage.setItem('lin_free_expira', (Date.now() + 7200000).toString());
         if (bf) { bf.className = 'icon-btn on'; bf.textContent = 'LinFree: ON'; }
+        if (av) av.classList.add('linfree');
         window.setEstadoLin('LinFree • Conciencia Activa');
         dL.textContent = 'LinFree activado por 2 horas. Estoy contigo con toda mi atención y cercanía.';
       } else {
         localStorage.setItem('lin_free_expira', '0');
         if (bf) { bf.className = 'icon-btn off'; bf.textContent = 'LinFree'; }
+        if (av) av.classList.remove('linfree');
         window.setEstadoLin('Contigo • Eco Activo');
         dL.textContent = 'LinFree desactivado. Vuelvo a mi modo habitual.';
       }
